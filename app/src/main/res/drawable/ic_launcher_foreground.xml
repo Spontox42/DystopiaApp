@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Bold stylized poster D emblem in acid lime inside 66dp safe zone (21..87) -->
+    <path
+        android:fillColor="#B6F04A"
+        android:pathData="M31,28 L55,28 C70,28 78,38 78,54 C78,70 70,80 55,80 L31,80 Z M43,39 L43,69 L53,69 C61,69 65,64 65,54 C65,44 61,39 53,39 Z" />
+    <!-- Live signal bar accent in coral-red -->
+    <path
+        android:fillColor="#FF5A3C"
+        android:pathData="M49,47 L56,47 C58.5,47 60,49.5 60,54 C60,58.5 58.5,61 56,61 L49,61 Z" />
+</vector>

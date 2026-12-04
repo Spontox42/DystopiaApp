@@ -1,0 +1,76 @@
+<resources>
+    <string name="app_name">Dystopia Live</string>
+    <string name="hero_logo">DYSTOPIA</string>
+    <string name="hero_city">SAINT-ÉTIENNE</string>
+    <string name="hero_date">Vendredi 4 décembre</string>
+    <string name="hero_rules">Fin des entrées à 02:30 · arrêt du son à 04:00</string>
+    <string name="status_loading">Chargement…</string>
+    <string name="status_before_format">Ouverture à 18:15 · %1$s</string>
+    <string name="status_live_format">En direct · %1$s</string>
+    <string name="status_after">Soirée terminée</string>
+
+    <string name="tab_salles">Salles</string>
+    <string name="tab_selection">Ma sélection</string>
+    <string name="sim_tag">SIM</string>
+    <string name="cd_paris_clock">Heure à Paris</string>
+    <string name="cd_open_settings">Alertes et réglages</string>
+
+    <string name="stage_hard">Hard Music Stage</string>
+    <string name="stage_techno">Techno Stage</string>
+    <string name="stage_on_air_format">En cours : %1$s</string>
+    <string name="stage_starts_at">Début à 18:15</string>
+    <string name="stage_ended">Terminé</string>
+    <string name="timeline_hint">Touchez un artiste pour l\'ajouter ou le retirer de votre sélection.</string>
+    <string name="badge_live">LIVE</string>
+
+    <string name="selection_empty">Votre sélection est vide. Touchez des artistes dans l\'onglet Salles pour les ajouter.</string>
+    <string name="gap_nothing_planned">Rien de prévu</string>
+    <string name="now_marker_format">Maintenant · %1$s</string>
+    <string name="footer_note">Horaires de l\'affiche officielle, heure de Paris.</string>
+
+    <string name="next_kicker_fav">Prochain · ma sélection</string>
+    <string name="next_kicker_all">Prochain · toutes les salles</string>
+    <string name="cd_toggle_scope">Changer : prochain artiste de ma sélection ou de toutes les salles</string>
+    <string name="next_none_after">Soirée terminée</string>
+    <string name="next_none_after_meta">Merci d\'avoir fait la fête</string>
+    <string name="next_none_upcoming">Plus d\'artiste à venir</string>
+    <string name="next_none_upcoming_meta">Arrêt du son à 04:00</string>
+    <string name="cd_scroll_now">Aller à l\'heure actuelle</string>
+
+    <string name="toast_added_format">Ajouté à votre sélection : %1$s</string>
+    <string name="toast_removed_format">Retiré de votre sélection : %1$s</string>
+    <string name="toast_scope_fav">Prochain artiste de votre sélection</string>
+    <string name="toast_scope_all">Prochain artiste de toutes les salles</string>
+    <string name="toast_reset_done">Sélection de départ rétablie</string>
+
+    <string name="alert_kicker">Prochain artiste</string>
+    <string name="alert_more_singular">+ 1 autre à suivre</string>
+    <string name="alert_more_plural">+ %1$d autres à suivre</string>
+    <string name="alert_view">Voir</string>
+    <string name="alert_ok">OK</string>
+
+    <string name="settings_title">Alertes et réglages</string>
+    <string name="cd_close">Fermer</string>
+    <string name="settings_alerts_label">Prévenir avant chaque set</string>
+    <string name="settings_scope_label">Artistes concernés</string>
+    <string name="settings_scope_fav">Ma sélection</string>
+    <string name="settings_scope_all">Toutes les salles</string>
+    <string name="settings_lead_label">Prévenir</string>
+    <string name="settings_lead_option_format">%1$d min avant</string>
+    <string name="settings_notif_label">Notifications du téléphone</string>
+    <string name="settings_notif_granted">Autorisées</string>
+    <string name="settings_notif_denied">Refusées</string>
+    <string name="settings_notif_not_asked">Pas encore autorisées</string>
+    <string name="settings_notif_allow">Autoriser</string>
+    <string name="settings_wake_label">Garder l\'écran allumé</string>
+    <string name="settings_test_alert">Tester l\'alerte</string>
+    <string name="settings_note">L\'alerte s\'affiche dans l\'application et fait vibrer le téléphone. Les notifications du téléphone s\'affichent lorsque l\'application reste ouverte.</string>
+    <string name="settings_sim_title">Simuler l\'heure</string>
+    <string name="settings_sim_apply">Appliquer</string>
+    <string name="settings_sim_real">Heure réelle</string>
+    <string name="settings_reset">Rétablir ma sélection de départ</string>
+
+    <string name="notif_channel_name">Alertes sets Dystopia</string>
+    <string name="notif_channel_desc">Préviens avant le début des artistes à Dystopia Saint-Étienne</string>
+    <string name="notif_now">maintenant</string>
+</resources>
