@@ -11,9 +11,32 @@
 
     <string name="tab_salles">Salles</string>
     <string name="tab_selection">Ma sélection</string>
+    <string name="tab_plan">Plan</string>
     <string name="sim_tag">SIM</string>
     <string name="cd_paris_clock">Heure à Paris</string>
     <string name="cd_open_settings">Alertes et réglages</string>
+
+    <string name="map_title">Plan du festival</string>
+    <string name="map_venue">Parc Expo · Saint-Étienne</string>
+    <string name="map_image_desc">Plan du festival Dystopia au Parc des Expositions de Saint-Étienne</string>
+    <string name="map_hint">Pincez pour zoomer · double-tap pour réinitialiser</string>
+    <string name="map_loc_permission_needed">Activez la localisation pour voir votre position en direct sur le plan.</string>
+    <string name="map_loc_enable_btn">Localiser</string>
+    <string name="map_loc_settings_btn">Réglages</string>
+    <string name="map_loc_searching">Recherche du signal GPS…</string>
+    <string name="map_loc_on_site_format">En direct · %1$s (±%2$d m)</string>
+    <string name="map_loc_off_site_m_format">À %1$d m du Parc Expo Saint-Étienne</string>
+    <string name="map_loc_off_site_km_format">À %1$.1f km du Parc Expo Saint-Étienne</string>
+    <string name="map_recenter_cd">Recentrer sur ma position</string>
+    <string name="map_reset_zoom_cd">Réinitialiser le zoom</string>
+    <string name="zone_hard_stage">Hard Music Stage</string>
+    <string name="zone_techno_stage">Techno Stage</string>
+    <string name="zone_chill">Zone Chill · Food Trucks</string>
+    <string name="zone_entrance">Entrée Festival · Accueil</string>
+    <string name="zone_first_aid">Poste de secours</string>
+    <string name="zone_lockers">Casiers · Stands</string>
+    <string name="zone_toilets_ext">Toilettes extérieures</string>
+    <string name="zone_parc_expo">Parc Expo Saint-Étienne</string>
 
     <string name="stage_hard">Hard Music Stage</string>
     <string name="stage_techno">Techno Stage</string>

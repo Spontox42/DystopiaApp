@@ -3,6 +3,7 @@ package com.example.ui
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.view.WindowManager
@@ -59,6 +60,7 @@ import com.example.model.DystopiaSchedule
 import com.example.model.SelectionListItem
 import com.example.ui.components.AlertOverlayDialog
 import com.example.ui.components.BottomNextArtistBar
+import com.example.ui.components.FestivalMapView
 import com.example.ui.components.FloatingToastPill
 import com.example.ui.components.HeroSection
 import com.example.ui.components.SelectionEmptyState
@@ -70,6 +72,8 @@ import com.example.ui.components.TimelineView
 import com.example.ui.theme.DystopiaPalette
 import com.example.ui.theme.InterFontFamily
 import com.example.util.AlertHelper
+import com.example.util.ParcExpoLocationTracker
+import com.example.util.ProjectedMapLocation
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -86,11 +90,67 @@ fun DystopiaScreen(
     var notifGranted by remember { mutableStateOf(AlertHelper.hasNotificationPermission(context)) }
     var notifDeniedBefore by remember { mutableStateOf(false) }
 
+    var locationGranted by remember {
+        mutableStateOf(ParcExpoLocationTracker.hasLocationPermission(context))
+    }
+    var locationDeniedBefore by remember { mutableStateOf(false) }
+    var projectedLocation by remember { mutableStateOf<ProjectedMapLocation?>(null) }
+
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         notifGranted = granted || AlertHelper.hasNotificationPermission(context)
         if (!notifGranted) notifDeniedBefore = true
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        val granted = grants.values.any { it } || ParcExpoLocationTracker.hasLocationPermission(context)
+        locationGranted = granted
+        if (!granted) locationDeniedBefore = true
+    }
+
+    val requestLocationPermission: () -> Unit = {
+        if (!locationDeniedBefore && !locationGranted) {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+        } else if (!locationGranted) {
+            runCatching {
+                val intent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null),
+                )
+                context.startActivity(intent)
+            }
+        }
+    }
+
+    // Collect live GPS updates whenever foreground location permission is granted
+    LaunchedEffect(locationGranted) {
+        if (locationGranted) {
+            ParcExpoLocationTracker.locationUpdates(context).collect { projected ->
+                projectedLocation = projected
+            }
+        } else {
+            projectedLocation = null
+        }
+    }
+
+    // Prompt once for location permission when opening the Plan tab if not yet granted/denied
+    LaunchedEffect(uiState.prefs.activeTab, locationGranted, locationDeniedBefore) {
+        if (uiState.prefs.activeTab == ActiveTab.PLAN && !locationGranted && !locationDeniedBefore) {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+        }
     }
 
     // Keep screen on flag synced with user preference
@@ -106,11 +166,12 @@ fun DystopiaScreen(
         }
     }
 
-    // Refresh clock and notification permission whenever returning to foreground
+    // Refresh clock and permissions whenever returning to foreground
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 notifGranted = AlertHelper.hasNotificationPermission(context)
+                locationGranted = ParcExpoLocationTracker.hasLocationPermission(context)
                 viewModel.refreshNow()
             }
         }
@@ -128,42 +189,51 @@ fun DystopiaScreen(
                 }
                 is DystopiaEvent.ScrollToNow -> {
                     val state = viewModel.uiState.value
-                    if (state.prefs.activeTab == ActiveTab.SALLES) {
-                        val clamped = state.nowMin.coerceIn(
-                            DystopiaSchedule.T0.toDouble(),
-                            DystopiaSchedule.T1.toDouble(),
-                        )
-                        val yDp = DystopiaSchedule.timelineYDp(clamped)
-                        val offsetPx = with(density) { (yDp - 140f).coerceAtLeast(0f).dp.roundToPx() }
-                        if (event.smooth) {
-                            listState.animateScrollToItem(index = 2, scrollOffset = offsetPx)
-                        } else {
-                            listState.scrollToItem(index = 2, scrollOffset = offsetPx)
-                        }
-                    } else {
-                        val targetIdx = state.selectionItems.indexOfFirst { item ->
-                            item is SelectionListItem.NowMarker ||
-                                (item is SelectionListItem.GapRow && item.nowFraction != null) ||
-                                (item is SelectionListItem.SlotRow && item.isLive)
-                        }
-                        if (targetIdx >= 0) {
-                            val listIndex = 2 + targetIdx
+                    when (state.prefs.activeTab) {
+                        ActiveTab.SALLES -> {
+                            val clamped = state.nowMin.coerceIn(
+                                DystopiaSchedule.T0.toDouble(),
+                                DystopiaSchedule.T1.toDouble(),
+                            )
+                            val yDp = DystopiaSchedule.timelineYDp(clamped)
+                            val offsetPx = with(density) { (yDp - 140f).coerceAtLeast(0f).dp.roundToPx() }
                             if (event.smooth) {
-                                listState.animateScrollToItem(index = listIndex, scrollOffset = -80)
+                                listState.animateScrollToItem(index = 2, scrollOffset = offsetPx)
                             } else {
-                                listState.scrollToItem(index = listIndex, scrollOffset = -80)
+                                listState.scrollToItem(index = 2, scrollOffset = offsetPx)
                             }
-                        } else {
-                            if (event.smooth) {
-                                listState.animateScrollToItem(0)
+                        }
+                        ActiveTab.SELECTION -> {
+                            val targetIdx = state.selectionItems.indexOfFirst { item ->
+                                item is SelectionListItem.NowMarker ||
+                                    (item is SelectionListItem.GapRow && item.nowFraction != null) ||
+                                    (item is SelectionListItem.SlotRow && item.isLive)
+                            }
+                            if (targetIdx >= 0) {
+                                val listIndex = 2 + targetIdx
+                                if (event.smooth) {
+                                    listState.animateScrollToItem(index = listIndex, scrollOffset = -80)
+                                } else {
+                                    listState.scrollToItem(index = listIndex, scrollOffset = -80)
+                                }
                             } else {
-                                listState.scrollToItem(0)
+                                if (event.smooth) {
+                                    listState.animateScrollToItem(0)
+                                } else {
+                                    listState.scrollToItem(0)
+                                }
+                            }
+                        }
+                        ActiveTab.PLAN -> {
+                            if (event.smooth) {
+                                listState.animateScrollToItem(index = 2)
+                            } else {
+                                listState.scrollToItem(index = 2)
                             }
                         }
                     }
                 }
                 is DystopiaEvent.ScrollToSlot -> {
-                    // Wait one frame for tab switch if coming from Ma sélection
                     delay(60L)
                     val slot = DystopiaSchedule.slots.firstOrNull { it.id == event.slotId }
                     if (slot != null) {
@@ -181,7 +251,6 @@ fun DystopiaScreen(
             .fillMaxSize()
             .background(DystopiaPalette.Bg)
             .drawBehind {
-                // Top center atmospheric radial glow matching CSS
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(DystopiaPalette.BgGlowTop, Color.Transparent),
@@ -191,7 +260,6 @@ fun DystopiaScreen(
                     radius = maxOf(size.width * 0.85f, 380.dp.toPx()),
                     center = Offset(size.width * 0.5f, 0f),
                 )
-                // Right side subtle lime radial glow matching CSS
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(DystopiaPalette.BgGlowRight, Color.Transparent),
@@ -204,7 +272,6 @@ fun DystopiaScreen(
             },
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Solid top status-bar backdrop matching HTML body::before
             Spacer(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -242,6 +309,8 @@ fun DystopiaScreen(
                                 clockText = uiState.clockText,
                                 isSimulated = uiState.isSimulated,
                                 alertsEnabled = uiState.prefs.alertsEnabled,
+                                hasLiveLocation = projectedLocation != null,
+                                isOnSiteLocation = projectedLocation?.isOnSite == true,
                                 onSelectTab = viewModel::setActiveTab,
                                 onOpenSettings = viewModel::openSettings,
                             )
@@ -255,29 +324,42 @@ fun DystopiaScreen(
                         }
                     }
 
-                    // Index 2+: Content depending on active tab
-                    if (uiState.prefs.activeTab == ActiveTab.SALLES) {
-                        item(key = "timeline") {
-                            TimelineView(
-                                nowMin = uiState.nowMin,
-                                favIds = uiState.favIds,
-                                flashingSlotId = uiState.flashingSlotId,
-                                onToggleFav = viewModel::toggleFavorite,
-                            )
-                        }
-                    } else {
-                        if (uiState.selectionItems.isEmpty()) {
-                            item(key = "selection_empty") {
-                                SelectionEmptyState()
+                    // Index 2+: Tab Content
+                    when (uiState.prefs.activeTab) {
+                        ActiveTab.SALLES -> {
+                            item(key = "timeline") {
+                                TimelineView(
+                                    nowMin = uiState.nowMin,
+                                    favIds = uiState.favIds,
+                                    flashingSlotId = uiState.flashingSlotId,
+                                    onToggleFav = viewModel::toggleFavorite,
+                                )
                             }
-                        } else {
-                            itemsIndexed(
-                                items = uiState.selectionItems,
-                                key = { _, it -> it.stableKey },
-                            ) { index, item ->
-                                SelectionListItemRow(
-                                    item = item,
-                                    isFirst = index == 0,
+                        }
+                        ActiveTab.SELECTION -> {
+                            if (uiState.selectionItems.isEmpty()) {
+                                item(key = "selection_empty") {
+                                    SelectionEmptyState()
+                                }
+                            } else {
+                                itemsIndexed(
+                                    items = uiState.selectionItems,
+                                    key = { _, it -> it.stableKey },
+                                ) { index, item ->
+                                    SelectionListItemRow(
+                                        item = item,
+                                        isFirst = index == 0,
+                                    )
+                                }
+                            }
+                        }
+                        ActiveTab.PLAN -> {
+                            item(key = "festival_map") {
+                                FestivalMapView(
+                                    locationGranted = locationGranted,
+                                    locationDeniedBefore = locationDeniedBefore,
+                                    projectedLocation = projectedLocation,
+                                    onRequestLocationPermission = requestLocationPermission,
                                 )
                             }
                         }
@@ -313,7 +395,7 @@ fun DystopiaScreen(
                 .padding(bottom = 104.dp),
         )
 
-        // Fixed Bottom Next-Artist Bar (centered max 720dp container inside full-width paper sheet)
+        // Fixed Bottom Next-Artist Bar
         BottomNextArtistBar(
             scope = uiState.prefs.scope,
             phase = uiState.phase,

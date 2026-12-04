@@ -19,6 +19,7 @@ enum class AlertScope(val key: String) {
 enum class ActiveTab(val key: String) {
     SALLES("salles"),
     SELECTION("sel"),
+    PLAN("plan"),
 }
 
 enum class EventPhase {

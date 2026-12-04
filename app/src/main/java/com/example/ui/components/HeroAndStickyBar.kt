@@ -194,12 +194,25 @@ fun StickyToolBar(
     clockText: String,
     isSimulated: Boolean,
     alertsEnabled: Boolean,
+    hasLiveLocation: Boolean,
+    isOnSiteLocation: Boolean,
     onSelectTab: (ActiveTab) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val clockCd = stringResource(R.string.cd_paris_clock)
     val settingsCd = stringResource(R.string.cd_open_settings)
+
+    val livePulse = rememberInfiniteTransition(label = "planTabLiveDot")
+    val livePulseProgress by livePulse.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "planTabLivePulse",
+    )
 
     Column(
         modifier = modifier
@@ -210,17 +223,18 @@ fun StickyToolBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Segmented Tabs
+            // Segmented Tabs: Salles | Ma sélection | Plan (with live localization point)
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
                     .background(DystopiaPalette.TabTrack)
                     .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 SegmentedTabButton(
                     label = stringResource(R.string.tab_salles),
@@ -233,6 +247,15 @@ fun StickyToolBar(
                     selected = activeTab == ActiveTab.SELECTION,
                     onClick = { onSelectTab(ActiveTab.SELECTION) },
                     testTag = "tab_selection",
+                )
+                SegmentedMapTabButton(
+                    label = stringResource(R.string.tab_plan),
+                    selected = activeTab == ActiveTab.PLAN,
+                    hasLiveLocation = hasLiveLocation,
+                    isOnSiteLocation = isOnSiteLocation,
+                    pulseProgress = livePulseProgress,
+                    onClick = { onSelectTab(ActiveTab.PLAN) },
+                    testTag = "tab_plan",
                 )
             }
 
@@ -248,8 +271,8 @@ fun StickyToolBar(
                     style = TextStyle(
                         fontFamily = AntonFontFamily,
                         fontWeight = FontWeight.Normal,
-                        fontSize = 22.sp,
-                        letterSpacing = 0.9.sp,
+                        fontSize = 20.sp,
+                        letterSpacing = 0.8.sp,
                         color = DystopiaPalette.Ink,
                         fontFeatureSettings = "tnum",
                     ),
@@ -257,14 +280,14 @@ fun StickyToolBar(
                     modifier = Modifier.testTag("toolbar_clock"),
                 )
                 if (isSimulated) {
-                    Spacer(modifier = Modifier.width(5.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.sim_tag),
                         style = TextStyle(
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 10.sp,
-                            letterSpacing = 0.8.sp,
+                            fontSize = 9.5.sp,
+                            letterSpacing = 0.7.sp,
                             color = DystopiaPalette.Now,
                         ),
                         modifier = Modifier.testTag("sim_badge"),
@@ -330,7 +353,7 @@ private fun SegmentedTabButton(
             .background(if (selected) DystopiaPalette.Paper else DystopiaPalette.Bg.copy(alpha = 0f))
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 9.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -338,7 +361,60 @@ private fun SegmentedTabButton(
             style = TextStyle(
                 fontFamily = InterFontFamily,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 13.sp,
+                fontSize = 12.5.sp,
+                color = if (selected) DystopiaPalette.PaperInk else DystopiaPalette.Dim,
+            ),
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun SegmentedMapTabButton(
+    label: String,
+    selected: Boolean,
+    hasLiveLocation: Boolean,
+    isOnSiteLocation: Boolean,
+    pulseProgress: Float,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    val dotColor = when {
+        isOnSiteLocation -> DystopiaPalette.Now
+        hasLiveLocation -> if (selected) DystopiaPalette.PaperAccent else DystopiaPalette.Lime
+        else -> DystopiaPalette.Now
+    }
+
+    Row(
+        modifier = Modifier
+            .testTag(testTag)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) DystopiaPalette.Paper else DystopiaPalette.Bg.copy(alpha = 0f))
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 9.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .drawBehind {
+                    val ringAlpha = (1f - pulseProgress) * 0.65f
+                    drawCircle(
+                        color = dotColor.copy(alpha = ringAlpha),
+                        radius = size.minDimension / 2f + pulseProgress * 5.dp.toPx(),
+                    )
+                }
+                .clip(CircleShape)
+                .background(dotColor),
+        )
+        Text(
+            text = label,
+            style = TextStyle(
+                fontFamily = InterFontFamily,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                fontSize = 12.5.sp,
                 color = if (selected) DystopiaPalette.PaperInk else DystopiaPalette.Dim,
             ),
             maxLines = 1,

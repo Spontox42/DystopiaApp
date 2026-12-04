@@ -48,10 +48,10 @@ class DystopiaPreferencesRepository(private val context: Context) {
         }
 
         val scope = if (p[Keys.SCOPE] == AlertScope.ALL.key) AlertScope.ALL else AlertScope.FAV
-        val activeTab = if (p[Keys.ACTIVE_TAB] == ActiveTab.SELECTION.key) {
-            ActiveTab.SELECTION
-        } else {
-            ActiveTab.SALLES
+        val activeTab = when (p[Keys.ACTIVE_TAB]) {
+            ActiveTab.SELECTION.key -> ActiveTab.SELECTION
+            ActiveTab.PLAN.key -> ActiveTab.PLAN
+            else -> ActiveTab.SALLES
         }
         val leadMinutes = p[Keys.LEAD_MINUTES]?.takeIf { it in DystopiaSchedule.leadTimeOptions } ?: 10
 
