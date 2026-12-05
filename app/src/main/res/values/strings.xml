@@ -3,6 +3,9 @@
     <string name="hero_logo">DYSTOPIA</string>
     <string name="hero_city">SAINT-ÉTIENNE</string>
     <string name="hero_date">Vendredi 4 décembre</string>
+    <string name="hero_date_saturday">Samedi 5 décembre</string>
+    <string name="day_friday_short">Ven 4 déc</string>
+    <string name="day_saturday_short">Sam 5 déc</string>
     <string name="hero_rules">Fin des entrées à 02:30 · arrêt du son à 04:00</string>
     <string name="status_loading">Chargement…</string>
     <string name="status_before_format">Ouverture à 18:15 · %1$s</string>
@@ -96,4 +99,33 @@
     <string name="notif_channel_name">Alertes sets Dystopia</string>
     <string name="notif_channel_desc">Préviens avant le début des artistes à Dystopia Saint-Étienne</string>
     <string name="notif_now">maintenant</string>
+
+    <!-- Lock Screen & Home Screen Widget -->
+    <string name="widget_description">Set en direct, prochain artiste de votre sélection et accès rapide aux Salles, à Ma sélection et au Plan.</string>
+    <string name="widget_header_title">Dystopia Live</string>
+    <string name="widget_updated_format">Mis à jour %1$s</string>
+    <string name="widget_cd_refresh">Actualiser le widget Dystopia Live</string>
+    <string name="widget_tile_selection">Sélection</string>
+    <string name="widget_badge_soon">BIENTÔT</string>
+    <string name="widget_badge_break">PAUSE</string>
+    <string name="widget_badge_done">FINI</string>
+    <string name="widget_ends_in_format">Fin %1$s</string>
+    <string name="widget_before_title">Ouverture à 18:15</string>
+    <string name="widget_before_stage">Parc Expo · Saint-Étienne</string>
+    <string name="widget_break_title">Rien de prévu en ce moment</string>
+    <string name="widget_break_sub">Profitez de la zone chill</string>
+    <string name="widget_after_title">Soirée terminée</string>
+    <string name="widget_after_sub">Merci d\'avoir fait la fête à Saint-Étienne</string>
+    <string name="widget_next_meta_format">%1$s · %2$s</string>
+    <string name="widget_next_extra_format">%1$s · +%2$d</string>
+    <string name="widget_stage_short_hard">Hard Music</string>
+    <string name="widget_stage_short_techno">Techno</string>
+    <string name="widget_preview_updated">Mis à jour 01:10</string>
+    <string name="widget_preview_live_time">00:45 – 01:30</string>
+    <string name="widget_preview_live_artist">MIND COMPRESSOR VS THE DOPE DOCTOR</string>
+    <string name="widget_preview_live_sub">Fin dans 20 min</string>
+    <string name="widget_preview_next_kicker">Prochain · ma sélection</string>
+    <string name="widget_preview_next_countdown">dans 1 h 20</string>
+    <string name="widget_preview_next_artist">TODIEFOR</string>
+    <string name="widget_preview_next_meta">02:30 · Techno</string>
 </resources>

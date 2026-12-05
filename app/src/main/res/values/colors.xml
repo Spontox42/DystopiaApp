@@ -7,4 +7,17 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Fallback dark Material-You-inspired widget colors (API 24-30) -->
+    <color name="widget_surface">#FF181C16</color>
+    <color name="widget_live_container">#FF2B3526</color>
+    <color name="widget_tile_surface">#FF232820</color>
+    <color name="widget_badge_bg">#FFB6F04A</color>
+    <color name="widget_badge_text">#FF10200A</color>
+    <color name="widget_on_surface">#FFF3F7EE</color>
+    <color name="widget_on_surface_variant">#FFB6C1B0</color>
+    <color name="widget_accent">#FFB6F04A</color>
+    <color name="widget_progress_track">#FF3A4535</color>
+    <color name="widget_progress_fill">#FFB6F04A</color>
+    <color name="widget_ripple">#33FFFFFF</color>
 </resources>

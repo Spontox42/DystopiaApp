@@ -30,6 +30,7 @@ class DystopiaPreferencesRepository(private val context: Context) {
 
     private object Keys {
         val FAV_INITIALIZED = booleanPreferencesKey("dys_favs_init_v1")
+        val SAT_FAV_INITIALIZED = booleanPreferencesKey("dys_sat_favs_init_v1")
         val FAV_IDS = stringSetPreferencesKey("dys_favs_v1")
         val ALERTS_ENABLED = booleanPreferencesKey("dys_alerts_v1")
         val SCOPE = stringPreferencesKey("dys_scope_v1")
@@ -41,8 +42,10 @@ class DystopiaPreferencesRepository(private val context: Context) {
 
     val storedData: Flow<StoredDystopiaData> = context.dystopiaDataStore.data.map { p ->
         val initialized = p[Keys.FAV_INITIALIZED] ?: false
+        val satInitialized = p[Keys.SAT_FAV_INITIALIZED] ?: false
         val favIds = if (initialized) {
-            (p[Keys.FAV_IDS] ?: emptySet()).filter { it in DystopiaSchedule.knownIds }.toSet()
+            val saved = (p[Keys.FAV_IDS] ?: emptySet()).filter { it in DystopiaSchedule.knownIds }.toSet()
+            if (satInitialized) saved else saved + DystopiaSchedule.defaultSaturdayFavIds
         } else {
             DystopiaSchedule.defaultFavIds
         }
@@ -71,6 +74,7 @@ class DystopiaPreferencesRepository(private val context: Context) {
     suspend fun saveFavIds(favIds: Set<String>) {
         context.dystopiaDataStore.edit { p ->
             p[Keys.FAV_INITIALIZED] = true
+            p[Keys.SAT_FAV_INITIALIZED] = true
             p[Keys.FAV_IDS] = favIds
         }
     }

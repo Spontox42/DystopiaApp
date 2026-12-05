@@ -79,6 +79,8 @@ import kotlinx.coroutines.delay
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DystopiaScreen(
+    widgetTabRequest: Pair<Long, ActiveTab>? = null,
+    onConsumeWidgetTabRequest: () -> Unit = {},
     viewModel: DystopiaViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -86,6 +88,12 @@ fun DystopiaScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val density = LocalDensity.current
     val listState = rememberLazyListState()
+
+    LaunchedEffect(widgetTabRequest) {
+        val target = widgetTabRequest?.second ?: return@LaunchedEffect
+        viewModel.openFromWidget(target)
+        onConsumeWidgetTabRequest()
+    }
 
     var notifGranted by remember { mutableStateOf(AlertHelper.hasNotificationPermission(context)) }
     var notifDeniedBefore by remember { mutableStateOf(false) }
@@ -235,7 +243,7 @@ fun DystopiaScreen(
                 }
                 is DystopiaEvent.ScrollToSlot -> {
                     delay(60L)
-                    val slot = DystopiaSchedule.slots.firstOrNull { it.id == event.slotId }
+                    val slot = DystopiaSchedule.allSlots.firstOrNull { it.id == event.slotId }
                     if (slot != null) {
                         val yDp = DystopiaSchedule.timelineYDp(slot.startMin)
                         val offsetPx = with(density) { (yDp - 140f).coerceAtLeast(0f).dp.roundToPx() }
@@ -295,6 +303,7 @@ fun DystopiaScreen(
                     // Index 0: Poster Hero
                     item(key = "hero") {
                         HeroSection(
+                            selectedDay = uiState.selectedDay,
                             phase = uiState.phase,
                             nowMin = uiState.nowMin,
                             clockText = uiState.clockText,
@@ -306,12 +315,15 @@ fun DystopiaScreen(
                         Column(modifier = Modifier.fillMaxWidth()) {
                             StickyToolBar(
                                 activeTab = uiState.prefs.activeTab,
+                                selectedDay = uiState.selectedDay,
+                                liveDay = uiState.liveDay,
                                 clockText = uiState.clockText,
                                 isSimulated = uiState.isSimulated,
                                 alertsEnabled = uiState.prefs.alertsEnabled,
                                 hasLiveLocation = projectedLocation != null,
                                 isOnSiteLocation = projectedLocation?.isOnSite == true,
                                 onSelectTab = viewModel::setActiveTab,
+                                onSelectDay = viewModel::selectDay,
                                 onOpenSettings = viewModel::openSettings,
                             )
                             if (uiState.prefs.activeTab == ActiveTab.SALLES) {
@@ -329,6 +341,7 @@ fun DystopiaScreen(
                         ActiveTab.SALLES -> {
                             item(key = "timeline") {
                                 TimelineView(
+                                    selectedDay = uiState.selectedDay,
                                     nowMin = uiState.nowMin,
                                     favIds = uiState.favIds,
                                     flashingSlotId = uiState.flashingSlotId,

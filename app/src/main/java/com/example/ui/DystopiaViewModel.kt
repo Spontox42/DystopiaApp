@@ -10,10 +10,12 @@ import com.example.model.AlertScope
 import com.example.model.DystopiaPrefs
 import com.example.model.DystopiaSchedule
 import com.example.model.EventPhase
+import com.example.model.FestivalDay
 import com.example.model.SelectionListItem
 import com.example.model.SimClock
 import com.example.model.Slot
 import com.example.model.Stage
+import com.example.widget.DystopiaWidgetProvider
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,9 +29,15 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 data class DystopiaUiState(
-    val nowMin: Double = DystopiaSchedule.currentParisEventMinutes(),
-    val phase: EventPhase = DystopiaSchedule.phaseFor(DystopiaSchedule.currentParisEventMinutes()),
-    val clockText: String = DystopiaSchedule.formatTime(DystopiaSchedule.currentParisEventMinutes()),
+    val selectedDay: FestivalDay = DystopiaSchedule.defaultFestivalDay(),
+    val liveDay: FestivalDay? = null,
+    val nowMin: Double = DystopiaSchedule.currentParisEventMinutes(DystopiaSchedule.defaultFestivalDay()),
+    val phase: EventPhase = DystopiaSchedule.phaseFor(
+        DystopiaSchedule.currentParisEventMinutes(DystopiaSchedule.defaultFestivalDay()),
+    ),
+    val clockText: String = DystopiaSchedule.formatTime(
+        DystopiaSchedule.currentParisEventMinutes(DystopiaSchedule.defaultFestivalDay()),
+    ),
     val isSimulated: Boolean = false,
     val favIds: Set<String> = DystopiaSchedule.defaultFavIds,
     val prefs: DystopiaPrefs = DystopiaPrefs(),
@@ -57,6 +65,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     private val appContext = application.applicationContext
     private val repository = DystopiaPreferencesRepository(appContext)
 
+    private var selectedDay: FestivalDay = DystopiaSchedule.defaultFestivalDay()
     private var favIds: Set<String> = DystopiaSchedule.defaultFavIds
     private var prefs: DystopiaPrefs = DystopiaPrefs()
     private var alertedIds: MutableSet<String> = mutableSetOf()
@@ -68,6 +77,8 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     private var toastMessage: String? = null
     private var simHour: Int = 21
     private var simMinute: Int = 28
+    private var pendingDeepLinkTab: ActiveTab? = null
+    private var initialLoadComplete: Boolean = false
 
     private var toastJob: Job? = null
     private var flashJob: Job? = null
@@ -82,8 +93,18 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val stored = repository.storedData.first()
             favIds = stored.favIds
-            prefs = stored.prefs
+            val deepLinkTab = pendingDeepLinkTab
+            prefs = if (deepLinkTab != null) {
+                stored.prefs.copy(activeTab = deepLinkTab)
+            } else {
+                stored.prefs
+            }
             alertedIds = stored.alertedIds.toMutableSet()
+            initialLoadComplete = true
+            if (deepLinkTab != null) {
+                pendingDeepLinkTab = null
+                repository.savePrefs(prefs)
+            }
             refresh(checkForAlerts = true)
             val n0 = currentMinutes()
             if (n0 >= DystopiaSchedule.OPEN && n0 < DystopiaSchedule.T1) {
@@ -96,25 +117,38 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun currentMinutes(): Double =
-        simClock?.currentMinutes() ?: DystopiaSchedule.currentParisEventMinutes()
+    private fun currentMinutes(day: FestivalDay = selectedDay): Double =
+        simClock?.currentMinutes() ?: DystopiaSchedule.currentParisEventMinutes(day)
+
+    private fun activeLiveDay(): FestivalDay? {
+        if (simClock != null) {
+            val simMin = simClock!!.currentMinutes()
+            return if (DystopiaSchedule.phaseFor(simMin) == EventPhase.LIVE) selectedDay else null
+        }
+        return FestivalDay.entries.firstOrNull { day ->
+            DystopiaSchedule.phaseFor(DystopiaSchedule.currentParisEventMinutes(day)) == EventPhase.LIVE
+        }
+    }
 
     private fun computeState(nowMin: Double): DystopiaUiState {
         val phase = DystopiaSchedule.phaseFor(nowMin)
-        val onAirHard = DystopiaSchedule.slots.firstOrNull {
+        val daySlots = DystopiaSchedule.slotsFor(selectedDay)
+        val onAirHard = daySlots.firstOrNull {
             it.stage == Stage.HARD && nowMin >= it.startMin && nowMin < it.endMin
         }
-        val onAirTechno = DystopiaSchedule.slots.firstOrNull {
+        val onAirTechno = daySlots.firstOrNull {
             it.stage == Stage.TECHNO && nowMin >= it.startMin && nowMin < it.endMin
         }
-        val pool = DystopiaSchedule.poolFor(prefs.scope, favIds)
-        val next = DystopiaSchedule.nextSlot(nowMin, prefs.scope, favIds)
+        val pool = DystopiaSchedule.poolFor(prefs.scope, favIds, selectedDay)
+        val next = DystopiaSchedule.nextSlot(nowMin, prefs.scope, favIds, selectedDay)
         val sameStartCount = if (next != null) {
             pool.count { it.startMin == next.startMin && it.id != next.id }
         } else {
             0
         }
         return DystopiaUiState(
+            selectedDay = selectedDay,
+            liveDay = activeLiveDay(),
             nowMin = nowMin,
             phase = phase,
             clockText = DystopiaSchedule.formatTime(nowMin),
@@ -125,7 +159,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             onAirTechno = onAirTechno,
             nextSlot = next,
             nextConcurrentCount = sameStartCount,
-            selectionItems = DystopiaSchedule.buildSelectionItems(favIds, nowMin),
+            selectionItems = DystopiaSchedule.buildSelectionItems(favIds, nowMin, selectedDay),
             activeAlert = activeAlert,
             queuedAlertsCount = alertQueue.size,
             settingsOpen = settingsOpen,
@@ -140,6 +174,16 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         refresh(checkForAlerts = true)
     }
 
+    fun selectDay(day: FestivalDay) {
+        if (selectedDay == day) return
+        selectedDay = day
+        refresh(checkForAlerts = false)
+        val n = currentMinutes(day)
+        if (n >= DystopiaSchedule.OPEN && n < DystopiaSchedule.T1) {
+            _events.tryEmit(DystopiaEvent.ScrollToNow(smooth = false))
+        }
+    }
+
     private fun refresh(checkForAlerts: Boolean) {
         val nowMin = currentMinutes()
         if (checkForAlerts) {
@@ -150,7 +194,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
 
     private fun checkAlerts(nowMin: Double) {
         if (!prefs.alertsEnabled) return
-        val pool = DystopiaSchedule.poolFor(prefs.scope, favIds)
+        val pool = DystopiaSchedule.poolFor(prefs.scope, favIds, selectedDay)
         var alertedChanged = false
         for (slot in pool) {
             val diff = slot.startMin - nowMin
@@ -202,6 +246,16 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         refresh(checkForAlerts = false)
     }
 
+    fun openFromWidget(tab: ActiveTab) {
+        if (!initialLoadComplete) {
+            pendingDeepLinkTab = tab
+        }
+        prefs = prefs.copy(activeTab = tab)
+        val snapshot = prefs
+        viewModelScope.launch { repository.savePrefs(snapshot) }
+        refresh(checkForAlerts = false)
+    }
+
     fun setActiveTab(tab: ActiveTab) {
         if (prefs.activeTab == tab) return
         prefs = prefs.copy(activeTab = tab)
@@ -221,7 +275,10 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         }
         favIds = nextFavs
         val snapshot = favIds
-        viewModelScope.launch { repository.saveFavIds(snapshot) }
+        viewModelScope.launch {
+            repository.saveFavIds(snapshot)
+            DystopiaWidgetProvider.requestUpdate(appContext)
+        }
         val msg = if (added) {
             appContext.getString(R.string.toast_added_format, slot.name)
         } else {
@@ -235,7 +292,10 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         val newScope = if (prefs.scope == AlertScope.FAV) AlertScope.ALL else AlertScope.FAV
         prefs = prefs.copy(scope = newScope)
         val snapshot = prefs
-        viewModelScope.launch { repository.savePrefs(snapshot) }
+        viewModelScope.launch {
+            repository.savePrefs(snapshot)
+            DystopiaWidgetProvider.requestUpdate(appContext)
+        }
         val msg = if (newScope == AlertScope.FAV) {
             appContext.getString(R.string.toast_scope_fav)
         } else {
@@ -269,7 +329,10 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     fun setScope(scope: AlertScope) {
         prefs = prefs.copy(scope = scope)
         val snapshot = prefs
-        viewModelScope.launch { repository.savePrefs(snapshot) }
+        viewModelScope.launch {
+            repository.savePrefs(snapshot)
+            DystopiaWidgetProvider.requestUpdate(appContext)
+        }
         refresh(checkForAlerts = true)
     }
 
@@ -289,7 +352,8 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
 
     fun testAlert() {
         val nowMin = currentMinutes()
-        val slot = DystopiaSchedule.nextSlot(nowMin, prefs.scope, favIds) ?: DystopiaSchedule.slots.first()
+        val slot = DystopiaSchedule.nextSlot(nowMin, prefs.scope, favIds, selectedDay)
+            ?: DystopiaSchedule.slotsFor(selectedDay).first()
         settingsOpen = false
         enqueueAlert(slot, nowMin)
         refresh(checkForAlerts = false)
@@ -325,7 +389,10 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     fun resetDefaultFavorites() {
         favIds = DystopiaSchedule.defaultFavIds
         val snapshot = favIds
-        viewModelScope.launch { repository.saveFavIds(snapshot) }
+        viewModelScope.launch {
+            repository.saveFavIds(snapshot)
+            DystopiaWidgetProvider.requestUpdate(appContext)
+        }
         showToast(appContext.getString(R.string.toast_reset_done))
         refresh(checkForAlerts = true)
     }

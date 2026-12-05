@@ -65,8 +65,15 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
 @keyframes pulse-lime{0%{box-shadow:0 0 0 0 rgba(182,240,74,.65)}70%,100%{box-shadow:0 0 0 8px rgba(182,240,74,0)}}
 .rules{margin:10px 0 0;font-size:12px;color:var(--dim)}
 
-.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;height:var(--bar-h);background:var(--bg);border-bottom:1px solid var(--line)}
-.bar-in{display:flex;align-items:center;gap:8px;height:100%}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar-in{display:flex;align-items:center;gap:8px;height:var(--bar-h)}
+.daybar{padding-bottom:8px}
+.daybar[hidden]{display:none}
+.dayseg{display:flex;gap:4px;padding:3px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.daybtn{flex:1;border:0;background:transparent;color:var(--dim);font-family:var(--display);font-size:13.5px;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.daybtn[aria-selected=true]{background:var(--leaf);color:#f7ffe9}
+.daydot{width:7px;height:7px;border-radius:50%;background:var(--now);flex:none;animation:pulse 1.6s infinite}
+.daydot[hidden]{display:none}
 .tabs{display:flex;gap:3px;padding:3px;border-radius:10px;background:rgba(255,255,255,.07);min-width:0}
 .tab{border:0;background:transparent;color:var(--dim);font:500 12.5px var(--body);padding:7px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .tab[aria-selected=true]{background:var(--paper);color:var(--paper-ink);font-weight:700}
@@ -81,7 +88,7 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
 @media (max-width:359px){.clock{display:none}.tab{padding:7px 8px;font-size:12px}}
 
 .sg{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);column-gap:6px}
-.stagehead{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--bar-h));z-index:15;background:var(--bg);padding-block:8px 6px;border-bottom:1px solid var(--line)}
+.stagehead{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--bar-h) + 44px);z-index:15;background:var(--bg);padding-block:8px 6px;border-bottom:1px solid var(--line)}
 .sh{background:var(--paper);color:var(--paper-ink);border-radius:12px;padding:6px 8px;text-align:center;min-width:0}
 .sh b{display:block;font-family:var(--display);font-weight:400;font-size:16px;letter-spacing:.03em;text-transform:uppercase;line-height:1.1}
 .sh span{display:block;font-size:11px;font-weight:500;color:var(--paper-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;min-height:15px}
@@ -208,7 +215,7 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
 <div class="wrap hero">
   <h1 class="logo">DYSTOPIA</h1>
   <p class="city">SAINT-ÉTIENNE</p>
-  <p class="when">Vendredi 4 décembre</p>
+  <p class="when" id="hero-when">Vendredi 4 décembre</p>
   <div class="status" id="status"><i class="dot"></i><span id="status-t">Chargement…</span></div>
   <p class="rules">Fin des entrées à 02:30 · arrêt du son à 04:00</p>
 </div>
@@ -224,7 +231,10 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></svg>
     <i class="on" id="bell-dot"></i>
   </button>
-</div></div>
+</div><div class="wrap daybar" id="daybar"><div class="dayseg" role="tablist" aria-label="Jour du festival">
+  <button class="daybtn" role="tab" id="day-fri" aria-selected="true"><i class="daydot" id="daydot-fri" hidden aria-hidden="true"></i><span>Ven 4 déc</span></button>
+  <button class="daybtn" role="tab" id="day-sat" aria-selected="false"><i class="daydot" id="daydot-sat" hidden aria-hidden="true"></i><span>Sam 5 déc</span></button>
+</div></div></div>
 
 <main class="wrap">
   <section id="v-salles" aria-label="Timetable par salle">
@@ -330,43 +340,93 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
 const $=id=>document.getElementById(id);
 const T0=18*60, OPEN=18*60+15, T1=28*60, PPM=1.7, PAD=10;
 const STAGES={hard:"Hard Music Stage",techno:"Techno Stage"};
-const RAW=[
- ["hard","18:15","19:00","Chaos Project"],
- ["hard","19:00","19:45","The Masochist"],
- ["hard","19:45","20:30","Catscan vs Negative A"],
- ["hard","20:30","21:30","DJ The Prophet"],
- ["hard","21:30","22:15","Korsakoff vs Predator"],
- ["hard","22:15","23:15","Dr. Peacock"],
- ["hard","23:15","00:00","Slaughterhouse","by N-Vitral & Deadly Guns"],
- ["hard","00:00","00:45","Partyraiser vs Spitnoise"],
- ["hard","00:45","01:30","Mind Compressor vs The Dope Doctor"],
- ["hard","01:30","02:15","99PRBLMZ"],
- ["hard","02:15","02:45","Dr.Z"],
- ["hard","02:45","03:15","MBK vs Chaotic Hostility"],
- ["hard","03:15","04:00","Unicorn On K"],
- ["techno","18:15","19:30","Uphoria"],
- ["techno","19:30","21:00","Teksa"],
- ["techno","21:00","22:00","Billx"],
- ["techno","22:00","23:30","6EJOU"],
- ["techno","23:30","01:00","Lesssss"],
- ["techno","01:00","02:30","Karah"],
- ["techno","02:30","04:00","Todiefor"]
-];
-const DEFAULT_NAMES=["Teksa","DJ The Prophet","Billx","Korsakoff vs Predator","Dr. Peacock","Slaughterhouse","Partyraiser vs Spitnoise","Mind Compressor vs The Dope Doctor","Todiefor"];
+const DAYS={
+  fri:{key:"fri",title:"Vendredi 4 décembre",short:"Ven 4 déc",origin:Date.UTC(2026,11,4)},
+  sat:{key:"sat",title:"Samedi 5 décembre",short:"Sam 5 déc",origin:Date.UTC(2026,11,5)}
+};
+const RAW_BY_DAY={
+  fri:[
+   ["hard","18:15","19:00","Chaos Project"],
+   ["hard","19:00","19:45","The Masochist"],
+   ["hard","19:45","20:30","Catscan vs Negative A"],
+   ["hard","20:30","21:30","DJ The Prophet"],
+   ["hard","21:30","22:15","Korsakoff vs Predator"],
+   ["hard","22:15","23:15","Dr. Peacock"],
+   ["hard","23:15","00:00","Slaughterhouse","by N-Vitral & Deadly Guns"],
+   ["hard","00:00","00:45","Partyraiser vs Spitnoise"],
+   ["hard","00:45","01:30","Mind Compressor vs The Dope Doctor"],
+   ["hard","01:30","02:15","99PRBLMZ"],
+   ["hard","02:15","02:45","Dr.Z"],
+   ["hard","02:45","03:15","MBK vs Chaotic Hostility"],
+   ["hard","03:15","04:00","Unicorn On K"],
+   ["techno","18:15","19:30","Uphoria"],
+   ["techno","19:30","21:00","Teksa"],
+   ["techno","21:00","22:00","Billx"],
+   ["techno","22:00","23:30","6EJOU"],
+   ["techno","23:30","01:00","Lesssss"],
+   ["techno","01:00","02:30","Karah"],
+   ["techno","02:30","04:00","Todiefor"]
+  ],
+  sat:[
+   ["hard","18:15","19:00","Zelecter"],
+   ["hard","19:00","20:00","Max Enforcer"],
+   ["hard","20:00","21:00","Sound Rush"],
+   ["hard","21:00","22:00","D-Block & S-te-Fan"],
+   ["hard","22:00","23:15","Vertile Live","Everything Changes"],
+   ["hard","23:15","00:00","The Saints"],
+   ["hard","00:00","00:30","Deluzion"],
+   ["hard","00:30","01:00","Omnya","Carnage Frozen Veins"],
+   ["hard","01:00","01:45","Chapter V vs Faceless"],
+   ["hard","01:45","02:30","Sickmode & Krowdexx","presents Noisemakers"],
+   ["hard","02:30","03:15","Fraw pres. Super Nova","Live"],
+   ["hard","03:15","04:00","Lekkerfaces"],
+   ["techno","18:15","19:15","EVN"],
+   ["techno","19:15","20:30","Dikke Baap"],
+   ["techno","20:30","22:00","CLTX"],
+   ["techno","22:00","23:30","Marie Vaunt"],
+   ["techno","23:30","01:00","Azyr"],
+   ["techno","01:00","02:30","Creeds"],
+   ["techno","02:30","04:00","Poltergst"]
+  ]
+};
+const DEFAULT_NAMES_BY_DAY={
+  fri:["Teksa","DJ The Prophet","Billx","Korsakoff vs Predator","Dr. Peacock","Slaughterhouse","Partyraiser vs Spitnoise","Mind Compressor vs The Dope Doctor","Todiefor"],
+  sat:["Sound Rush","Creeds","Lekkerfaces"]
+};
 
 const toMin=t=>{const p=t.split(":");const v=+p[0]*60+ +p[1];return v<720?v+1440:v};
 const pad=n=>(n<10?"0":"")+n;
 const fmt=x=>{const m=((Math.floor(x)%1440)+1440)%1440;return pad(Math.floor(m/60))+":"+pad(m%60)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const y=t=>PAD+(t-T0)*PPM;
-const SLOTS=RAW.map(r=>({id:r[0]+"-"+r[1].replace(":",""),stage:r[0],start:toMin(r[1]),end:toMin(r[2]),name:r[3],sub:r[4]||""}));
-const DEFAULT_IDS=SLOTS.filter(s=>DEFAULT_NAMES.indexOf(s.name)>-1).map(s=>s.id);
-const known=id=>SLOTS.some(s=>s.id===id);
+const SLOTS_BY_DAY={};
+Object.keys(RAW_BY_DAY).forEach(dk=>{
+  const pfx=dk==="fri"?"":dk+"-";
+  SLOTS_BY_DAY[dk]=RAW_BY_DAY[dk].map(r=>({id:pfx+r[0]+"-"+r[1].replace(":",""),day:dk,stage:r[0],start:toMin(r[1]),end:toMin(r[2]),name:r[3],sub:r[4]||""}));
+});
+const ALL_SLOTS=SLOTS_BY_DAY.fri.concat(SLOTS_BY_DAY.sat);
+const DEFAULT_FRI_IDS=SLOTS_BY_DAY.fri.filter(s=>DEFAULT_NAMES_BY_DAY.fri.indexOf(s.name)>-1).map(s=>s.id);
+const DEFAULT_SAT_IDS=SLOTS_BY_DAY.sat.filter(s=>DEFAULT_NAMES_BY_DAY.sat.indexOf(s.name)>-1).map(s=>s.id);
+const DEFAULT_IDS=DEFAULT_FRI_IDS.concat(DEFAULT_SAT_IDS);
+const known=id=>ALL_SLOTS.some(s=>s.id===id);
 
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const stored=load("dys-favs-v1",null);
-const favs=new Set(Array.isArray(stored)?stored.filter(known):DEFAULT_IDS);
+const satInit=load("dys-sat-init-v1",false);
+let initialFavList;
+if(Array.isArray(stored)){
+  initialFavList=stored.filter(known);
+  if(!satInit){
+    DEFAULT_SAT_IDS.forEach(id=>{if(initialFavList.indexOf(id)<0)initialFavList.push(id)});
+    save("dys-favs-v1",initialFavList);
+    save("dys-sat-init-v1",true);
+  }
+}else{
+  initialFavList=DEFAULT_IDS.slice();
+  save("dys-sat-init-v1",true);
+}
+const favs=new Set(initialFavList);
 const prefs=Object.assign({alerts:true,scope:"fav",lead:10,view:"salles",wake:false},load("dys-prefs-v1",{}));
 const alerted=new Set(load("dys-alerted-v1",[]));
 let sim=null;
@@ -374,14 +434,15 @@ const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").m
 
 let paris=null;
 try{paris=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23"})}catch(e){}
-const EVENT0=Date.UTC(2026,11,4);
-function realNow(){
+function realNowFor(dk){
   const d=new Date();let Y,M,D,h,m,s;
   if(paris){const o={};paris.formatToParts(d).forEach(p=>{o[p.type]=p.value});Y=+o.year;M=+o.month;D=+o.day;h=+o.hour%24;m=+o.minute;s=+o.second}
   else{Y=d.getFullYear();M=d.getMonth()+1;D=d.getDate();h=d.getHours();m=d.getMinutes();s=d.getSeconds()}
-  return (Date.UTC(Y,M-1,D,h,m,s)-EVENT0)/60000;
+  return (Date.UTC(Y,M-1,D,h,m,s)-DAYS[dk].origin)/60000;
 }
-const now=()=>sim?sim.base+(Date.now()-sim.at)/60000:realNow();
+let currentDay=realNowFor("sat")>=12*60?"sat":"fri";
+const daySlots=()=>SLOTS_BY_DAY[currentDay];
+const now=()=>sim?sim.base+(Date.now()-sim.at)/60000:realNowFor(currentDay);
 
 function until(m){
   if(m<1)return "dans moins d'1 min";
@@ -390,29 +451,34 @@ function until(m){
   if(m<1440)return "dans "+Math.floor(m/60)+" h "+pad(Math.floor(m%60));
   return "dans "+Math.floor(m/1440)+" j";
 }
-const pool=()=>prefs.scope==="fav"?SLOTS.filter(s=>favs.has(s.id)):SLOTS;
+const pool=()=>prefs.scope==="fav"?daySlots().filter(s=>favs.has(s.id)):daySlots();
 function nextSlot(n){return pool().filter(s=>s.start>n).sort((a,b)=>a.start-b.start||(a.stage<b.stage?-1:1))[0]}
 
 let toastT=null;
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},2200)}
 
 /* timeline */
-const blocks=[];
+let blocks=[];
 function buildTimeline(){
   const tl=$("tl");tl.style.height=(y(T1)+16)+"px";
-  let ax="";
-  for(let h=18;h<=28;h++){const yy=y(h*60);ax+='<div class="hl" style="top:'+yy+'px"></div><div class="hr" style="top:'+yy+'px">'+(h%24)+'H</div>'}
-  const frag=document.createElement("div");frag.innerHTML=ax;
-  while(frag.firstChild)tl.insertBefore(frag.firstChild,$("nowl"));
+  if(!tl.dataset.axes){
+    let ax="";
+    for(let h=18;h<=28;h++){const yy=y(h*60);ax+='<div class="hl" style="top:'+yy+'px"></div><div class="hr" style="top:'+yy+'px">'+(h%24)+'H</div>'}
+    const frag=document.createElement("div");frag.innerHTML=ax;
+    while(frag.firstChild)tl.insertBefore(frag.firstChild,$("nowl"));
+    tl.dataset.axes="1";
+  }
+  const prev=tl.querySelector(".cols");if(prev)prev.remove();
+  blocks=[];
   const cols=document.createElement("div");cols.className="cols";
   cols.appendChild(document.createElement("div"));
   ["hard","techno"].forEach(st=>{
     const col=document.createElement("div");col.className="col";
-    SLOTS.filter(s=>s.stage===st).forEach(s=>{
+    daySlots().filter(s=>s.stage===st).forEach(s=>{
       const b=document.createElement("button");b.type="button";b.className="blk off";
       b.style.top=(y(s.start)+1)+"px";b.style.height=((s.end-s.start)*PPM-2)+"px";
       const dur=s.end-s.start;
-      b.innerHTML='<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7-6.3-3.6-6.3 3.6 1.5-7L2 9.3l7-.8z"/></svg><span class="tm">'+fmt(s.start)+' – '+fmt(s.end)+'</span><span class="nm">'+esc(s.name)+'</span>'+(s.sub&&dur>=60?'<span class="sb">'+esc(s.sub)+'</span>':"");
+      b.innerHTML='<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7-6.3-3.6-6.3 3.6 1.5-7L2 9.3l7-.8z"/></svg><span class="tm">'+fmt(s.start)+' – '+fmt(s.end)+'</span><span class="nm">'+esc(s.name)+'</span>'+(s.sub&&dur>=45?'<span class="sb">'+esc(s.sub)+'</span>':"");
       b.setAttribute("aria-label",s.name+", "+fmt(s.start)+" à "+fmt(s.end)+", "+STAGES[s.stage]);
       b.addEventListener("click",()=>toggleFav(s.id));
       col.appendChild(b);blocks.push({el:b,s});
@@ -422,21 +488,35 @@ function buildTimeline(){
   tl.insertBefore(cols,$("nowl"));
 }
 
+function setDay(dk){
+  const valid=dk==="sat"?"sat":"fri";
+  if(currentDay===valid)return;
+  currentDay=valid;
+  $("hero-when").textContent=DAYS[currentDay].title;
+  $("day-fri").setAttribute("aria-selected",currentDay==="fri");
+  $("day-sat").setAttribute("aria-selected",currentDay==="sat");
+  buildTimeline();
+  update(true);
+  const n=now();
+  if(n>=OPEN&&n<T1&&prefs.view!=="plan")requestAnimationFrame(()=>scrollToNow(false));
+}
+
 function toggleFav(id){
-  const s=SLOTS.find(x=>x.id===id);
+  const s=ALL_SLOTS.find(x=>x.id===id);
   if(favs.has(id)){favs.delete(id);toast("Retiré de votre sélection : "+s.name)}
   else{favs.add(id);toast("Ajouté à votre sélection : "+s.name)}
   save("dys-favs-v1",Array.from(favs));
+  save("dys-sat-init-v1",true);
   update(true);
 }
 
 /* list view */
 let listKey="";
 function renderList(n,force){
-  const key=Math.floor(n)+"|"+Array.from(favs).sort().join(",");
+  const key=currentDay+"|"+Math.floor(n)+"|"+Array.from(favs).sort().join(",");
   if(!force&&key===listKey)return;listKey=key;
   const ol=$("list");ol.innerHTML="";
-  const rows=SLOTS.filter(s=>favs.has(s.id)).sort((a,b)=>a.start-b.start||(a.stage<b.stage?-1:1));
+  const rows=daySlots().filter(s=>favs.has(s.id)).sort((a,b)=>a.start-b.start||(a.stage<b.stage?-1:1));
   if(!rows.length){ol.innerHTML='<li class="empty">Votre sélection est vide. Touchez des artistes dans l\'onglet Salles pour les ajouter.</li>';return}
   const items=[];let cur=null;
   rows.forEach(s=>{if(cur!==null&&s.start>cur)items.push({gap:true,start:cur,end:s.start});items.push({s});cur=cur===null?s.end:Math.max(cur,s.end)});
@@ -714,6 +794,7 @@ function setView(v){
   $("v-salles").hidden=valid!=="salles";
   $("v-sel").hidden=valid!=="sel";
   $("v-plan").hidden=valid!=="plan";
+  $("daybar").hidden=valid==="plan";
   $("tab-salles").setAttribute("aria-selected",valid==="salles");
   $("tab-sel").setAttribute("aria-selected",valid==="sel");
   $("tab-plan").setAttribute("aria-selected",valid==="plan");
@@ -747,6 +828,13 @@ function focusSlot(id){
 function update(force){
   const n=now();
   const phase=n<OPEN?"before":n>=T1?"after":"live";
+  $("hero-when").textContent=DAYS[currentDay].title;
+  $("day-fri").setAttribute("aria-selected",currentDay==="fri");
+  $("day-sat").setAttribute("aria-selected",currentDay==="sat");
+  const friLive=sim?(currentDay==="fri"&&phase==="live"):(realNowFor("fri")>=OPEN&&realNowFor("fri")<T1);
+  const satLive=sim?(currentDay==="sat"&&phase==="live"):(realNowFor("sat")>=OPEN&&realNowFor("sat")<T1);
+  $("daydot-fri").hidden=!friLive;
+  $("daydot-sat").hidden=!satLive;
   $("clock-t").textContent=fmt(n);$("simtag").hidden=!sim;
   $("status").classList.toggle("live",phase==="live");
   $("status-t").textContent=phase==="before"?"Ouverture à 18:15 · "+until(OPEN-n):phase==="live"?"En direct · "+fmt(n):"Soirée terminée";
@@ -762,7 +850,7 @@ function update(force){
     if(live)el.style.setProperty("--p",((n-s.start)/(s.end-s.start)).toFixed(3));
   });
   ["hard","techno"].forEach(st=>{
-    const cur=SLOTS.find(s=>s.stage===st&&n>=s.start&&n<s.end);
+    const cur=daySlots().find(s=>s.stage===st&&n>=s.start&&n<s.end);
     $("oa-"+st).textContent=cur?"En cours : "+cur.name:phase==="before"?"Début à 18:15":"Terminé";
   });
 
@@ -836,6 +924,8 @@ if(navigator.permissions&&navigator.permissions.query){
 $("tab-salles").addEventListener("click",()=>setView("salles"));
 $("tab-sel").addEventListener("click",()=>{setView("sel");update(true)});
 $("tab-plan").addEventListener("click",()=>setView("plan"));
+$("day-fri").addEventListener("click",()=>setDay("fri"));
+$("day-sat").addEventListener("click",()=>setDay("sat"));
 $("nowbtn").addEventListener("click",()=>scrollToNow(true));
 $("nb-k").addEventListener("click",()=>{prefs.scope=prefs.scope==="fav"?"all":"fav";savePrefs();toast(prefs.scope==="fav"?"Prochain artiste de votre sélection":"Prochain artiste de toutes les salles")});
 $("open-set").addEventListener("click",openSettings);
@@ -855,7 +945,7 @@ $("perm-b").addEventListener("click",()=>{
   }catch(e){syncSettings()}
 });
 $("s-test").addEventListener("click",()=>{
-  const n=now(),s=nextSlot(n)||SLOTS[0];
+  const n=now(),s=nextSlot(n)||daySlots()[0];
   closeSettings();enqueue(s);
 });
 $("sim-go").addEventListener("click",()=>{
@@ -865,7 +955,7 @@ $("sim-go").addEventListener("click",()=>{
   closeSettings();update(true);scrollToNow(false);
 });
 $("sim-off").addEventListener("click",()=>{sim=null;alerted.clear();save("dys-alerted-v1",[]);closeSettings();update(true);scrollToNow(false)});
-$("s-reset").addEventListener("click",()=>{favs.clear();DEFAULT_IDS.forEach(id=>favs.add(id));save("dys-favs-v1",Array.from(favs));toast("Sélection de départ rétablie");update(true)});
+$("s-reset").addEventListener("click",()=>{favs.clear();DEFAULT_IDS.forEach(id=>favs.add(id));save("dys-favs-v1",Array.from(favs));save("dys-sat-init-v1",true);toast("Sélection de départ rétablie");update(true)});
 document.addEventListener("keydown",e=>{
   if(e.key!=="Escape")return;
   if(!$("settings").hidden)closeSettings();else if(!$("alert").hidden)showAlert();

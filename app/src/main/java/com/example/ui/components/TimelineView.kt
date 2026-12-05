@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.R
 import com.example.model.DystopiaSchedule
+import com.example.model.FestivalDay
 import com.example.model.Slot
 import com.example.model.Stage
 import com.example.ui.theme.AntonFontFamily
@@ -61,6 +62,7 @@ import com.example.ui.theme.InterFontFamily
 
 @Composable
 fun TimelineView(
+    selectedDay: FestivalDay,
     nowMin: Double,
     favIds: Set<String>,
     flashingSlotId: String?,
@@ -68,8 +70,9 @@ fun TimelineView(
     modifier: Modifier = Modifier,
 ) {
     val totalHeightDp = (DystopiaSchedule.timelineYDp(DystopiaSchedule.T1) + 16f).dp
-    val hardSlots = DystopiaSchedule.slots.filter { it.stage == Stage.HARD }
-    val technoSlots = DystopiaSchedule.slots.filter { it.stage == Stage.TECHNO }
+    val daySlots = DystopiaSchedule.slotsFor(selectedDay)
+    val hardSlots = daySlots.filter { it.stage == Stage.HARD }
+    val technoSlots = daySlots.filter { it.stage == Stage.TECHNO }
 
     Column(
         modifier = modifier
@@ -416,7 +419,7 @@ private fun TimelineSlotBlock(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
-            if (slot.sub.isNotEmpty() && slot.durationMin >= 60) {
+            if (slot.sub.isNotEmpty() && slot.durationMin >= 45) {
                 Text(
                     text = slot.sub.uppercase(),
                     style = TextStyle(

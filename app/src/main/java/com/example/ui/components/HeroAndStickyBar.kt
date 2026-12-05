@@ -49,6 +49,7 @@ import com.example.R
 import com.example.model.ActiveTab
 import com.example.model.DystopiaSchedule
 import com.example.model.EventPhase
+import com.example.model.FestivalDay
 import com.example.model.Slot
 import com.example.ui.theme.AntonFontFamily
 import com.example.ui.theme.DystopiaPalette
@@ -56,6 +57,7 @@ import com.example.ui.theme.InterFontFamily
 
 @Composable
 fun HeroSection(
+    selectedDay: FestivalDay,
     phase: EventPhase,
     nowMin: Double,
     clockText: String,
@@ -120,8 +122,13 @@ fun HeroSection(
             textAlign = TextAlign.Center,
         )
 
+        val heroDateText = if (selectedDay == FestivalDay.SATURDAY) {
+            stringResource(R.string.hero_date_saturday)
+        } else {
+            stringResource(R.string.hero_date)
+        }
         Text(
-            text = stringResource(R.string.hero_date).uppercase(),
+            text = heroDateText.uppercase(),
             style = TextStyle(
                 fontFamily = AntonFontFamily,
                 fontWeight = FontWeight.Normal,
@@ -129,7 +136,9 @@ fun HeroSection(
                 letterSpacing = 1.sp,
                 color = DystopiaPalette.Ink,
             ),
-            modifier = Modifier.padding(top = 14.dp),
+            modifier = Modifier
+                .padding(top = 14.dp)
+                .testTag("hero_date_label"),
             textAlign = TextAlign.Center,
         )
 
@@ -191,12 +200,15 @@ fun HeroSection(
 @Composable
 fun StickyToolBar(
     activeTab: ActiveTab,
+    selectedDay: FestivalDay,
+    liveDay: FestivalDay?,
     clockText: String,
     isSimulated: Boolean,
     alertsEnabled: Boolean,
     hasLiveLocation: Boolean,
     isOnSiteLocation: Boolean,
     onSelectTab: (ActiveTab) -> Unit,
+    onSelectDay: (FestivalDay) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -335,7 +347,87 @@ fun StickyToolBar(
                 }
             }
         }
+        if (activeTab != ActiveTab.PLAN) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(DystopiaPalette.TabTrack)
+                        .border(1.dp, DystopiaPalette.Line, RoundedCornerShape(10.dp))
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    DayTogglePill(
+                        label = stringResource(R.string.day_friday_short),
+                        selected = selectedDay == FestivalDay.FRIDAY,
+                        isLive = liveDay == FestivalDay.FRIDAY,
+                        onClick = { onSelectDay(FestivalDay.FRIDAY) },
+                        testTag = "day_tab_friday",
+                        modifier = Modifier.weight(1f),
+                    )
+                    DayTogglePill(
+                        label = stringResource(R.string.day_saturday_short),
+                        selected = selectedDay == FestivalDay.SATURDAY,
+                        isLive = liveDay == FestivalDay.SATURDAY,
+                        onClick = { onSelectDay(FestivalDay.SATURDAY) },
+                        testTag = "day_tab_saturday",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
         HorizontalDivider(thickness = 1.dp, color = DystopiaPalette.Line)
+    }
+}
+
+@Composable
+private fun DayTogglePill(
+    label: String,
+    selected: Boolean,
+    isLive: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .testTag(testTag)
+            .clip(RoundedCornerShape(7.dp))
+            .background(if (selected) DystopiaPalette.Leaf else DystopiaPalette.Bg.copy(alpha = 0f))
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isLive) {
+            Box(
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(DystopiaPalette.Now),
+            )
+        }
+        Text(
+            text = label.uppercase(),
+            style = TextStyle(
+                fontFamily = AntonFontFamily,
+                fontWeight = FontWeight.Normal,
+                fontSize = 13.5.sp,
+                letterSpacing = 0.8.sp,
+                color = if (selected) DystopiaPalette.BlockInk else DystopiaPalette.Dim,
+            ),
+            maxLines = 1,
+        )
     }
 }
 
