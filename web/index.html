@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dystopia Live — Saint-Étienne</title>
+<meta name="description" content="Timetable en direct, ma sélection, alertes avant chaque set et plan GPS interactif du Parc Expo Saint-Étienne pour Dystopia.">
+<meta name="theme-color" content="#07110A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dystopia Live">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+<style>
+@font-face{
+  font-family:'Anton';
+  src:url('./assets/fonts/anton.ttf') format('truetype');
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:'Inter';
+  src:url('./assets/fonts/inter.ttf') format('truetype');
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+}
+:root{
+  --bg:#07110a; --bg-2:#10200f; --ink:#f2f8e6; --dim:#a6bb95;
+  --paper:#fbfdf6; --paper-ink:#0d1a08; --paper-dim:#2d4a14; --paper-accent:#3f7a14;
+  --lime:#b6f04a; --leaf:#5a9526; --moss:#16261a; --line:rgba(226,247,190,.18);
+  --now:#ff5a3c; --now-ink:#2a0a03;
+  --display:'Anton','Impact','Arial Narrow',sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --bar-h:52px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;font-family:var(--body);font-size:14px;line-height:1.4;color:var(--ink);
+  background-color:var(--bg);
+  background-image:radial-gradient(ellipse 120% 380px at 50% 0,#2b4b1b 0,rgba(43,75,27,0) 75%),radial-gradient(ellipse 70% 300px at 100% 520px,rgba(120,190,60,.16),transparent 75%);
+  background-repeat:no-repeat;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+[hidden]:not([hidden=until-found i]){display:none!important}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.wrap{width:100%;max-width:720px;margin:0 auto;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.hero{text-align:center;padding-block:22px 16px}
+.logo{font-family:var(--display);font-weight:400;font-size:clamp(56px,18vw,100px);line-height:1;letter-spacing:.06em;margin:0;color:#f4fbe4;text-shadow:0 0 24px rgba(170,240,90,.5)}
+.city{font-family:var(--display);letter-spacing:.22em;font-size:18px;color:#dff2bd;margin:2px 0 0}
+.when{font-family:var(--display);font-size:clamp(20px,6vw,30px);letter-spacing:.04em;margin:14px 0 0;text-transform:uppercase}
+.status{display:inline-flex;gap:8px;align-items:center;margin-top:14px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(7,17,10,.6);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.status.live .dot{background:var(--now);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,60,.65)}70%,100%{box-shadow:0 0 0 8px rgba(255,90,60,0)}}
+@keyframes pulse-lime{0%{box-shadow:0 0 0 0 rgba(182,240,74,.65)}70%,100%{box-shadow:0 0 0 8px rgba(182,240,74,0)}}
+.rules{margin:10px 0 0;font-size:12px;color:var(--dim)}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;height:var(--bar-h);background:var(--bg);border-bottom:1px solid var(--line)}
+.bar-in{display:flex;align-items:center;gap:8px;height:100%}
+.tabs{display:flex;gap:3px;padding:3px;border-radius:10px;background:rgba(255,255,255,.07);min-width:0}
+.tab{border:0;background:transparent;color:var(--dim);font:500 12.5px var(--body);padding:7px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.tab[aria-selected=true]{background:var(--paper);color:var(--paper-ink);font-weight:700}
+.tab-dot{width:7px;height:7px;border-radius:50%;background:var(--now);flex:none;animation:pulse 1.5s infinite}
+.tab-dot.lime{background:var(--lime);animation:pulse-lime 1.5s infinite}
+.tab[aria-selected=true] .tab-dot.lime{background:var(--paper-accent)}
+.clock{margin-left:auto;font-family:var(--display);font-size:20px;letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock small{font:800 9.5px var(--body);color:var(--now);margin-left:4px;letter-spacing:.08em}
+.ib{width:40px;height:40px;flex:none;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);display:grid;place-items:center;cursor:pointer;position:relative}
+.ib svg{width:20px;height:20px}
+.ib .on{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--lime)}
+@media (max-width:359px){.clock{display:none}.tab{padding:7px 8px;font-size:12px}}
+
+.sg{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);column-gap:6px}
+.stagehead{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--bar-h));z-index:15;background:var(--bg);padding-block:8px 6px;border-bottom:1px solid var(--line)}
+.sh{background:var(--paper);color:var(--paper-ink);border-radius:12px;padding:6px 8px;text-align:center;min-width:0}
+.sh b{display:block;font-family:var(--display);font-weight:400;font-size:16px;letter-spacing:.03em;text-transform:uppercase;line-height:1.1}
+.sh span{display:block;font-size:11px;font-weight:500;color:var(--paper-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;min-height:15px}
+.hint{margin:10px 0 0;font-size:12px;color:var(--dim);text-align:center}
+
+.tl{position:relative;margin-top:8px}
+.cols{position:absolute;inset:0;display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);column-gap:6px}
+.col{position:relative;height:100%}
+.hl{position:absolute;left:44px;right:0;border-top:1px dashed var(--line)}
+.hr{position:absolute;left:0;width:38px;text-align:right;font-family:var(--display);font-size:15px;letter-spacing:.04em;line-height:1;transform:translateY(-50%)}
+.blk{position:absolute;left:0;right:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 6px;border:1px solid rgba(255,255,255,.14);border-radius:8px;color:#f7ffe9;text-align:center;cursor:pointer;overflow:hidden;min-width:0;background:var(--moss)}
+.blk .tm{font:700 10.5px var(--body);letter-spacing:.03em;font-variant-numeric:tabular-nums;opacity:.92}
+.blk .nm{font-family:var(--display);font-size:14.5px;line-height:1.05;text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
+.blk .sb{font:500 9.5px var(--body);text-transform:uppercase;opacity:.85;letter-spacing:.03em}
+.blk .st{display:none;position:absolute;top:4px;left:4px;width:11px;height:11px;fill:var(--lime)}
+.blk.fav{background:var(--leaf)}
+.blk.fav .st{display:block}
+.blk.off{opacity:.5}
+.blk.past{filter:saturate(.45) brightness(.72)}
+.blk.live{z-index:3;box-shadow:0 0 0 2px var(--lime),0 0 18px rgba(182,240,74,.5)}
+.blk.off.live{opacity:.8}
+.blk.live::before{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p,0)*100%);background:var(--lime)}
+.blk.live::after{content:"LIVE";position:absolute;top:4px;right:4px;font:800 8.5px var(--body);letter-spacing:.08em;background:var(--lime);color:#10200a;padding:1px 4px;border-radius:6px}
+.blk.flash{animation:flash .7s 3}
+@keyframes flash{50%{box-shadow:0 0 0 4px var(--lime)}}
+.nowline{position:absolute;left:0;right:0;height:0;z-index:6;pointer-events:none;transition:top .8s linear}
+.nowline::before{content:"";position:absolute;left:40px;right:0;top:-1px;border-top:2px solid var(--now);box-shadow:0 0 10px rgba(255,90,60,.8)}
+.nowline b{position:absolute;left:0;top:-10px;min-width:40px;text-align:center;background:var(--now);color:var(--now-ink);font:800 11px var(--body);padding:3px 4px;border-radius:7px;font-variant-numeric:tabular-nums}
+
+.list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--paper);color:var(--paper-ink);border-radius:14px;padding:12px 16px;overflow:hidden}
+.row>div{min-width:0}
+.row .tm{font:700 13px var(--body);color:var(--paper-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .sc{font-family:var(--display);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#4a8a18;white-space:nowrap}
+.row .rn{font-family:var(--display);font-size:24px;line-height:1.05;text-transform:uppercase;text-align:right;overflow-wrap:anywhere}
+.row .rn small{display:block;font:500 11px var(--body);color:var(--paper-dim);letter-spacing:.04em}
+.row.past{opacity:.5}
+.row.live{box-shadow:0 0 0 2px var(--lime),0 0 20px rgba(182,240,74,.45)}
+.row .prog{position:absolute;left:0;bottom:0;height:4px;background:var(--leaf)}
+.lv{margin-left:8px;background:var(--lime);color:#10200a;font:800 9px var(--body);padding:2px 6px;border-radius:8px;letter-spacing:.08em;vertical-align:1px}
+.gap{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px dashed rgba(226,247,190,.5);border-radius:14px;background:repeating-linear-gradient(45deg,rgba(226,247,190,.14) 0 8px,transparent 8px 16px);min-height:56px}
+.gap>b{font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:.04em;background:var(--bg-2);padding:3px 12px;border-radius:10px;font-variant-numeric:tabular-nums}
+.gap>small{font-size:11px;color:var(--dim);background:var(--bg-2);padding:1px 8px;border-radius:8px}
+.gap>b,.gap>small{position:relative;z-index:1}
+.gnow{position:absolute;left:0;right:0;z-index:0;border-top:2px solid var(--now);box-shadow:0 0 8px rgba(255,90,60,.7)}
+.gnow b{position:absolute;right:8px;top:-11px;background:var(--now);color:var(--now-ink);font:800 11px var(--body);padding:2px 6px;border-radius:7px;font-variant-numeric:tabular-nums}
+.marker{display:flex;align-items:center;gap:10px;color:var(--now);font:800 12px var(--body);letter-spacing:.1em;text-transform:uppercase}
+.marker::before,.marker::after{content:"";flex:1;border-top:2px solid var(--now);box-shadow:0 0 8px rgba(255,90,60,.6)}
+.empty{margin:24px 0;text-align:center;color:var(--dim)}
+
+/* Festival Map View (Plan) */
+.plan-wrap{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.loc-card{display:flex;align-items:center;gap:12px;background:var(--paper);color:var(--paper-ink);border-radius:14px;padding:12px 14px}
+.loc-card-txt{flex:1;min-width:0}
+.loc-card-h{font-family:var(--display);font-size:17px;letter-spacing:.03em;text-transform:uppercase;line-height:1.15}
+.loc-card-s{font-size:12.5px;font-weight:600;color:var(--paper-dim);margin-top:2px;font-variant-numeric:tabular-nums}
+.loc-dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--paper-accent);animation:pulse-lime 1.5s infinite}
+.loc-dot.onsite{background:var(--now);animation:pulse 1.5s infinite}
+.loc-pin{width:24px;height:24px;flex:none;color:var(--paper-accent)}
+.loc-btn{min-height:42px;padding:8px 13px;border-radius:10px;border:0;background:var(--paper-ink);color:var(--paper);font:700 13px var(--body);cursor:pointer;white-space:nowrap}
+.map-box{position:relative;width:100%;aspect-ratio:1080 / 1350;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.map-box.zoomed{touch-action:none}
+.map-stage{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
+.map-img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.map-marker{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;transition:left .55s ease,top .55s ease}
+.map-acc{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,90,60,.18)}
+.map-pulse{position:absolute;left:0;top:0;width:18px;height:18px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,90,60,.55);animation:map-ripple 1.5s infinite}
+.map-marker.offsite .map-pulse{background:rgba(182,240,74,.55)}
+@keyframes map-ripple{0%{transform:translate(-50%,-50%) scale(1);opacity:.75}100%{transform:translate(-50%,-50%) scale(3.2);opacity:0}}
+.map-core{position:absolute;left:0;top:0;width:16px;height:16px;transform:translate(-50%,-50%);border-radius:50%;background:var(--now);border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.6)}
+.map-marker.offsite .map-core{background:var(--lime)}
+.map-ctrl{position:absolute;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;z-index:5}
+.map-ctrl svg{width:20px;height:20px}
+.map-reset{top:10px;right:10px;border:1px solid var(--line);background:rgba(7,17,10,.86);color:var(--ink)}
+.map-center{bottom:10px;right:10px;width:48px;height:48px;border:1px solid rgba(13,26,8,.28);background:var(--paper);color:var(--paper-ink);box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.map-center.onsite{color:var(--now)}
+
+.foot{margin:22px 0 0;font-size:12px;color:var(--dim);text-align:center}
+
+.nextbar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--paper);color:var(--paper-ink);border-radius:18px 18px 0 0;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.45)}
+.nb-in{display:flex;align-items:center;gap:12px}
+.nb-txt{flex:1;min-width:0}
+.nb-k{border:0;background:transparent;padding:0;font:800 10.5px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--paper-accent);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.nb-name{font-family:var(--display);font-size:23px;line-height:1.05;text-transform:uppercase;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+.nb-meta{font-size:13px;font-weight:500;color:var(--paper-dim);margin-top:3px;font-variant-numeric:tabular-nums}
+.nowbtn{width:52px;height:52px;flex:none;border-radius:50%;border:0;background:var(--now);color:var(--now-ink);display:grid;place-items:center;cursor:pointer}
+.nowbtn svg{width:26px;height:26px}
+
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(3,8,4,.74);display:grid;place-items:center;padding:16px}
+.card{color-scheme:light;width:min(100%,420px);max-height:calc(100dvh - 32px);overflow:auto;background:var(--paper);color:var(--paper-ink);border-radius:20px;padding:20px;border-top:6px solid var(--lime);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.card .k{font:800 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--paper-accent)}
+.card .big{font-family:var(--display);font-size:34px;line-height:1.05;text-transform:uppercase;margin:6px 0 4px;overflow-wrap:anywhere}
+.card .meta{font-size:15px;font-weight:500;color:var(--paper-dim);font-variant-numeric:tabular-nums}
+.card .cd{margin-top:8px;display:inline-block;background:var(--now);color:var(--now-ink);font:800 14px var(--body);padding:4px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
+.card .more{margin-top:10px;font-size:12px;color:var(--paper-dim)}
+.card h2{font-family:var(--display);font-weight:400;font-size:24px;letter-spacing:.03em;text-transform:uppercase;margin:0}
+.btns{display:flex;gap:8px;margin-top:16px}
+.btn{flex:1;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(13,26,8,.28);background:transparent;color:var(--paper-ink);font:700 14px var(--body);cursor:pointer}
+.btn.pri,.btn[aria-pressed=true]{background:var(--paper-ink);color:var(--paper);border-color:var(--paper-ink)}
+.sheet .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sheet .top .ib{color:var(--paper-ink);border-color:rgba(13,26,8,.25);background:transparent}
+.field{margin-top:16px}
+.lbl{display:block;font:700 12px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--paper-dim);margin-bottom:6px}
+.seg{display:flex;gap:8px}
+.chk{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:500;font-size:15px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--paper-accent);flex:none}
+.card select,.card input[type=time]{min-height:44px;width:100%;border-radius:12px;border:1px solid rgba(13,26,8,.28);background:#fff;color:var(--paper-ink);font:500 15px var(--body);padding:6px 10px}
+.perm{display:flex;align-items:center;gap:10px}
+.perm span{flex:1;font-size:14px;color:var(--paper-dim)}
+.perm .btn{flex:none}
+.note{margin:14px 0 0;font-size:12px;color:var(--paper-dim)}
+.sheet .btn.full{width:100%;margin-top:16px;flex:none}
+.sheet details{margin-top:16px;border-top:1px solid rgba(13,26,8,.15);padding-top:12px}
+.sheet summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}
+.simrow{display:flex;gap:8px;margin-top:10px}
+.simrow input{flex:1.2}
+.toast{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:35;max-width:calc(100% - 32px);background:var(--ink);color:var(--paper-ink);font:500 13px var(--body);padding:9px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap hero">
+  <h1 class="logo">DYSTOPIA</h1>
+  <p class="city">SAINT-ÉTIENNE</p>
+  <p class="when">Vendredi 4 décembre</p>
+  <div class="status" id="status"><i class="dot"></i><span id="status-t">Chargement…</span></div>
+  <p class="rules">Fin des entrées à 02:30 · arrêt du son à 04:00</p>
+</div>
+
+<div class="bar"><div class="wrap bar-in">
+  <div class="tabs" role="tablist" aria-label="Affichage">
+    <button class="tab" role="tab" id="tab-salles" aria-selected="true">Salles</button>
+    <button class="tab" role="tab" id="tab-sel" aria-selected="false">Ma sélection</button>
+    <button class="tab" role="tab" id="tab-plan" aria-selected="false"><i class="tab-dot" id="plan-dot" aria-hidden="true"></i><span>Plan</span></button>
+  </div>
+  <div class="clock" aria-label="Heure à Paris"><span id="clock-t">--:--</span><small id="simtag" hidden>SIM</small></div>
+  <button class="ib" id="open-set" aria-label="Alertes et réglages">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></svg>
+    <i class="on" id="bell-dot"></i>
+  </button>
+</div></div>
+
+<main class="wrap">
+  <section id="v-salles" aria-label="Timetable par salle">
+    <div class="stagehead sg">
+      <div></div>
+      <div class="sh"><b>Hard Music Stage</b><span id="oa-hard"></span></div>
+      <div class="sh"><b>Techno Stage</b><span id="oa-techno"></span></div>
+    </div>
+    <p class="hint">Touchez un artiste pour l'ajouter ou le retirer de votre sélection.</p>
+    <div class="tl" id="tl">
+      <div class="nowline" id="nowl" hidden><b id="nowl-t">--:--</b></div>
+    </div>
+  </section>
+
+  <section id="v-sel" aria-label="Ma sélection" hidden>
+    <ol class="list" id="list"></ol>
+  </section>
+
+  <section id="v-plan" aria-label="Plan du festival" hidden>
+    <div class="plan-wrap">
+      <div class="loc-card" id="loc-card">
+        <svg class="loc-pin" id="loc-pin" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5a2.5 2.5 0 0 1 0 5z"/></svg>
+        <i class="loc-dot" id="loc-dot" hidden aria-hidden="true"></i>
+        <div class="loc-card-txt">
+          <div class="loc-card-h">Parc Expo · Saint-Étienne</div>
+          <div class="loc-card-s" id="loc-status">Activez la localisation pour voir votre position en direct sur le plan.</div>
+        </div>
+        <button class="loc-btn" id="loc-enable" type="button">Localiser</button>
+      </div>
+
+      <div class="map-box" id="map-box">
+        <div class="map-stage" id="map-stage">
+          <img class="map-img" src="./assets/festival_map.jpg" alt="Plan du festival Dystopia au Parc des Expositions de Saint-Étienne" draggable="false">
+          <div class="map-marker" id="map-marker" hidden>
+            <div class="map-acc" id="map-acc"></div>
+            <div class="map-pulse"></div>
+            <div class="map-core"></div>
+          </div>
+        </div>
+        <button class="map-ctrl map-reset" id="map-reset" type="button" hidden aria-label="Réinitialiser le zoom" title="Réinitialiser le zoom">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2m8-16h2a2 2 0 0 1 2 2v2m-4 14h2a2 2 0 0 0 2-2v-2"/><circle cx="12" cy="12" r="2.5"/></svg>
+        </button>
+        <button class="map-ctrl map-center" id="map-center" type="button" hidden aria-label="Recentrer sur ma position" title="Recentrer sur ma position">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>
+        </button>
+      </div>
+      <p class="hint">Pincez ou utilisez la molette pour zoomer · double-tap pour réinitialiser</p>
+    </div>
+  </section>
+
+  <p class="foot">Horaires de l'affiche officielle, heure de Paris.</p>
+</main>
+
+<div class="nextbar"><div class="wrap nb-in">
+  <div class="nb-txt">
+    <button class="nb-k" id="nb-k" aria-label="Changer : prochain artiste de ma sélection ou de toutes les salles">Prochain</button>
+    <div class="nb-name" id="nb-name">…</div>
+    <div class="nb-meta" id="nb-meta"></div>
+  </div>
+  <button class="nowbtn" id="nowbtn" aria-label="Aller à l'heure actuelle" title="Aller à maintenant">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>
+  </button>
+</div></div>
+
+<div class="scrim" id="alert" hidden>
+  <div class="card" role="alertdialog" aria-modal="true" aria-labelledby="a-name">
+    <div class="k">Prochain artiste</div>
+    <div class="big" id="a-name"></div>
+    <div class="meta" id="a-meta"></div>
+    <div class="cd" id="a-cd"></div>
+    <div class="more" id="a-more" hidden></div>
+    <div class="btns"><button class="btn" id="a-view">Voir</button><button class="btn pri" id="a-ok">OK</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="settings" hidden>
+  <div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="set-h">
+    <div class="top"><h2 id="set-h">Alertes et réglages</h2>
+      <button class="ib" id="set-close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <button class="btn pri full" id="pwa-install" hidden>Installer l'application (PWA)</button>
+    <label class="chk"><input type="checkbox" id="s-alerts"><span>Prévenir avant chaque set</span></label>
+    <div class="field"><span class="lbl">Artistes concernés</span>
+      <div class="seg"><button class="btn" id="sc-fav" aria-pressed="true">Ma sélection</button><button class="btn" id="sc-all" aria-pressed="false">Toutes les salles</button></div></div>
+    <div class="field"><label class="lbl" for="s-lead">Prévenir</label>
+      <select id="s-lead"><option value="5">5 min avant</option><option value="10">10 min avant</option><option value="15">15 min avant</option><option value="30">30 min avant</option></select></div>
+    <div class="field"><span class="lbl">Notifications du téléphone</span>
+      <div class="perm"><span id="perm-t"></span><button class="btn" id="perm-b">Autoriser</button></div></div>
+    <label class="chk"><input type="checkbox" id="s-wake"><span>Garder l'écran allumé</span></label>
+    <button class="btn full" id="s-test">Tester l'alerte</button>
+    <p class="note">L'alerte s'affiche dans la page et fait vibrer le téléphone. Les notifications du téléphone n'arrivent que si cette page reste ouverte.</p>
+    <details><summary>Simuler l'heure</summary>
+      <div class="simrow"><input type="time" id="s-sim" value="21:28" aria-label="Heure simulée"><button class="btn" id="sim-go">Appliquer</button><button class="btn" id="sim-off">Heure réelle</button></div>
+    </details>
+    <button class="btn full" id="s-reset">Rétablir ma sélection de départ</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const T0=18*60, OPEN=18*60+15, T1=28*60, PPM=1.7, PAD=10;
+const STAGES={hard:"Hard Music Stage",techno:"Techno Stage"};
+const RAW=[
+ ["hard","18:15","19:00","Chaos Project"],
+ ["hard","19:00","19:45","The Masochist"],
+ ["hard","19:45","20:30","Catscan vs Negative A"],
+ ["hard","20:30","21:30","DJ The Prophet"],
+ ["hard","21:30","22:15","Korsakoff vs Predator"],
+ ["hard","22:15","23:15","Dr. Peacock"],
+ ["hard","23:15","00:00","Slaughterhouse","by N-Vitral & Deadly Guns"],
+ ["hard","00:00","00:45","Partyraiser vs Spitnoise"],
+ ["hard","00:45","01:30","Mind Compressor vs The Dope Doctor"],
+ ["hard","01:30","02:15","99PRBLMZ"],
+ ["hard","02:15","02:45","Dr.Z"],
+ ["hard","02:45","03:15","MBK vs Chaotic Hostility"],
+ ["hard","03:15","04:00","Unicorn On K"],
+ ["techno","18:15","19:30","Uphoria"],
+ ["techno","19:30","21:00","Teksa"],
+ ["techno","21:00","22:00","Billx"],
+ ["techno","22:00","23:30","6EJOU"],
+ ["techno","23:30","01:00","Lesssss"],
+ ["techno","01:00","02:30","Karah"],
+ ["techno","02:30","04:00","Todiefor"]
+];
+const DEFAULT_NAMES=["Teksa","DJ The Prophet","Billx","Korsakoff vs Predator","Dr. Peacock","Slaughterhouse","Partyraiser vs Spitnoise","Mind Compressor vs The Dope Doctor","Todiefor"];
+
+const toMin=t=>{const p=t.split(":");const v=+p[0]*60+ +p[1];return v<720?v+1440:v};
+const pad=n=>(n<10?"0":"")+n;
+const fmt=x=>{const m=((Math.floor(x)%1440)+1440)%1440;return pad(Math.floor(m/60))+":"+pad(m%60)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const y=t=>PAD+(t-T0)*PPM;
+const SLOTS=RAW.map(r=>({id:r[0]+"-"+r[1].replace(":",""),stage:r[0],start:toMin(r[1]),end:toMin(r[2]),name:r[3],sub:r[4]||""}));
+const DEFAULT_IDS=SLOTS.filter(s=>DEFAULT_NAMES.indexOf(s.name)>-1).map(s=>s.id);
+const known=id=>SLOTS.some(s=>s.id===id);
+
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const stored=load("dys-favs-v1",null);
+const favs=new Set(Array.isArray(stored)?stored.filter(known):DEFAULT_IDS);
+const prefs=Object.assign({alerts:true,scope:"fav",lead:10,view:"salles",wake:false},load("dys-prefs-v1",{}));
+const alerted=new Set(load("dys-alerted-v1",[]));
+let sim=null;
+const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let paris=null;
+try{paris=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23"})}catch(e){}
+const EVENT0=Date.UTC(2026,11,4);
+function realNow(){
+  const d=new Date();let Y,M,D,h,m,s;
+  if(paris){const o={};paris.formatToParts(d).forEach(p=>{o[p.type]=p.value});Y=+o.year;M=+o.month;D=+o.day;h=+o.hour%24;m=+o.minute;s=+o.second}
+  else{Y=d.getFullYear();M=d.getMonth()+1;D=d.getDate();h=d.getHours();m=d.getMinutes();s=d.getSeconds()}
+  return (Date.UTC(Y,M-1,D,h,m,s)-EVENT0)/60000;
+}
+const now=()=>sim?sim.base+(Date.now()-sim.at)/60000:realNow();
+
+function until(m){
+  if(m<1)return "dans moins d'1 min";
+  if(m<10){const a=Math.floor(m),b=Math.floor((m-a)*60);return "dans "+a+" min "+pad(b)+" s"}
+  if(m<60)return "dans "+Math.round(m)+" min";
+  if(m<1440)return "dans "+Math.floor(m/60)+" h "+pad(Math.floor(m%60));
+  return "dans "+Math.floor(m/1440)+" j";
+}
+const pool=()=>prefs.scope==="fav"?SLOTS.filter(s=>favs.has(s.id)):SLOTS;
+function nextSlot(n){return pool().filter(s=>s.start>n).sort((a,b)=>a.start-b.start||(a.stage<b.stage?-1:1))[0]}
+
+let toastT=null;
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},2200)}
+
+/* timeline */
+const blocks=[];
+function buildTimeline(){
+  const tl=$("tl");tl.style.height=(y(T1)+16)+"px";
+  let ax="";
+  for(let h=18;h<=28;h++){const yy=y(h*60);ax+='<div class="hl" style="top:'+yy+'px"></div><div class="hr" style="top:'+yy+'px">'+(h%24)+'H</div>'}
+  const frag=document.createElement("div");frag.innerHTML=ax;
+  while(frag.firstChild)tl.insertBefore(frag.firstChild,$("nowl"));
+  const cols=document.createElement("div");cols.className="cols";
+  cols.appendChild(document.createElement("div"));
+  ["hard","techno"].forEach(st=>{
+    const col=document.createElement("div");col.className="col";
+    SLOTS.filter(s=>s.stage===st).forEach(s=>{
+      const b=document.createElement("button");b.type="button";b.className="blk off";
+      b.style.top=(y(s.start)+1)+"px";b.style.height=((s.end-s.start)*PPM-2)+"px";
+      const dur=s.end-s.start;
+      b.innerHTML='<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7-6.3-3.6-6.3 3.6 1.5-7L2 9.3l7-.8z"/></svg><span class="tm">'+fmt(s.start)+' – '+fmt(s.end)+'</span><span class="nm">'+esc(s.name)+'</span>'+(s.sub&&dur>=60?'<span class="sb">'+esc(s.sub)+'</span>':"");
+      b.setAttribute("aria-label",s.name+", "+fmt(s.start)+" à "+fmt(s.end)+", "+STAGES[s.stage]);
+      b.addEventListener("click",()=>toggleFav(s.id));
+      col.appendChild(b);blocks.push({el:b,s});
+    });
+    cols.appendChild(col);
+  });
+  tl.insertBefore(cols,$("nowl"));
+}
+
+function toggleFav(id){
+  const s=SLOTS.find(x=>x.id===id);
+  if(favs.has(id)){favs.delete(id);toast("Retiré de votre sélection : "+s.name)}
+  else{favs.add(id);toast("Ajouté à votre sélection : "+s.name)}
+  save("dys-favs-v1",Array.from(favs));
+  update(true);
+}
+
+/* list view */
+let listKey="";
+function renderList(n,force){
+  const key=Math.floor(n)+"|"+Array.from(favs).sort().join(",");
+  if(!force&&key===listKey)return;listKey=key;
+  const ol=$("list");ol.innerHTML="";
+  const rows=SLOTS.filter(s=>favs.has(s.id)).sort((a,b)=>a.start-b.start||(a.stage<b.stage?-1:1));
+  if(!rows.length){ol.innerHTML='<li class="empty">Votre sélection est vide. Touchez des artistes dans l\'onglet Salles pour les ajouter.</li>';return}
+  const items=[];let cur=null;
+  rows.forEach(s=>{if(cur!==null&&s.start>cur)items.push({gap:true,start:cur,end:s.start});items.push({s});cur=cur===null?s.end:Math.max(cur,s.end)});
+  const liveOn=n>=OPEN&&n<T1;
+  let markerDone=!liveOn;
+  items.forEach(it=>{
+    const start=it.gap?it.start:it.s.start;
+    if(!markerDone){
+      if(it.gap&&n>=it.start&&n<it.end){}
+      else if(start>n){const m=document.createElement("li");m.className="marker";m.textContent="Maintenant · "+fmt(n);ol.appendChild(m);markerDone=true}
+    }
+    const li=document.createElement("li");
+    if(it.gap){
+      li.className="gap";li.style.height=Math.max(56,(it.end-it.start)*0.9)+"px";
+      li.innerHTML='<b>'+fmt(it.start)+' – '+fmt(it.end)+'</b><small>Rien de prévu</small>';
+      if(liveOn&&n>=it.start&&n<it.end){
+        li.insertAdjacentHTML("beforeend",'<div class="gnow" style="top:'+(((n-it.start)/(it.end-it.start))*100).toFixed(1)+'%"><b>'+fmt(n)+'</b></div>');
+        markerDone=true;
+      }
+    }else{
+      const s=it.s,live=n>=s.start&&n<s.end,past=n>=s.end;
+      li.className="row"+(live?" live":"")+(past?" past":"");
+      li.innerHTML='<div><div class="tm">'+fmt(s.start)+' – '+fmt(s.end)+(live?'<span class="lv">LIVE</span>':"")+'</div><div class="sc">'+STAGES[s.stage]+'</div></div><div class="rn">'+esc(s.name)+(s.sub?'<small>'+esc(s.sub)+'</small>':"")+'</div>'+(live?'<i class="prog" style="width:'+(((n-s.start)/(s.end-s.start))*100).toFixed(1)+'%"></i>':"");
+    }
+    ol.appendChild(li);
+  });
+  if(!markerDone){const m=document.createElement("li");m.className="marker";m.textContent="Maintenant · "+fmt(n);ol.appendChild(m)}
+}
+
+/* Parc Expo Saint-Étienne Map & Live Geolocation */
+const VENUE={
+  lat:45.44965, lon:4.39540,
+  cx:0.505, cy:0.395,
+  mW:250, mH:250*(1350/1080),
+  az:-18*Math.PI/180,
+  minX:0.056, maxX:0.942, minY:0.193, maxY:0.530,
+  onSiteM:240
+};
+function haversineM(lat1,lon1,lat2,lon2){
+  const R=6371000,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function detectZone(x,y){
+  if(x>=0.32&&x<=0.43&&y>=0.19&&y<=0.32)return "Poste de secours";
+  if(x<0.39&&y>=0.36&&y<=0.53)return "Hard Music Stage";
+  if(x>=0.59&&x<=0.81&&y>=0.25&&y<=0.42)return "Techno Stage";
+  if(x>=0.875&&y>=0.45&&y<=0.53)return "Toilettes extérieures";
+  if(x>=0.59&&x<=0.88&&y>0.42)return "Casiers · Stands";
+  if(x>=0.42&&x<=0.60&&y>=0.44)return "Entrée Festival · Accueil";
+  if(x>=0.42&&x<=0.60&&y>=0.26&&y<=0.44)return "Zone Chill · Food Trucks";
+  const dH=Math.hypot(x-0.20,y-0.44),dT=Math.hypot(x-0.70,y-0.35),dC=Math.hypot(x-0.51,y-0.37);
+  if(dH<=dT&&dH<=dC)return "Hard Music Stage";
+  if(dT<=dH&&dT<=dC)return "Techno Stage";
+  return "Zone Chill · Food Trucks";
+}
+function projectLocation(coords){
+  const lat=coords.latitude,lon=coords.longitude,acc=coords.accuracy>0?coords.accuracy:12;
+  const mLat=111132, mLon=111320*Math.cos(VENUE.lat*Math.PI/180);
+  const east=(lon-VENUE.lon)*mLon, north=(lat-VENUE.lat)*mLat;
+  const dist=haversineM(VENUE.lat,VENUE.lon,lat,lon);
+  const cosA=Math.cos(VENUE.az), sinA=Math.sin(VENUE.az);
+  const right=east*cosA-north*sinA, up=east*sinA+north*cosA;
+  const rawX=VENUE.cx+right/VENUE.mW, rawY=VENUE.cy-up/VENUE.mH;
+  const x=Math.max(VENUE.minX,Math.min(VENUE.maxX,rawX));
+  const y=Math.max(VENUE.minY,Math.min(VENUE.maxY,rawY));
+  const onSite=dist<=VENUE.onSiteM;
+  return {x,y,acc,dist,onSite,accFrac:Math.max(0.015,Math.min(0.12,acc/VENUE.mW)),zone:onSite?detectZone(x,y):"Parc Expo Saint-Étienne"};
+}
+
+let geoWatch=null, lastProj=null, geoDenied=false;
+let mapScale=1, mapTx=0, mapTy=0;
+function applyMapTransform(){
+  const box=$("map-box"), st=$("map-stage");
+  const w=box.clientWidth||1, h=box.clientHeight||1;
+  const maxX=((mapScale-1)*w)/2, maxY=((mapScale-1)*h)/2;
+  mapTx=Math.max(-maxX,Math.min(maxX,mapTx));
+  mapTy=Math.max(-maxY,Math.min(maxY,mapTy));
+  st.style.transform="translate("+mapTx.toFixed(1)+"px,"+mapTy.toFixed(1)+"px) scale("+mapScale.toFixed(3)+")";
+  box.classList.toggle("zoomed",mapScale>1.02);
+  $("map-reset").hidden=mapScale<=1.05;
+  if(lastProj){
+    const inv=Math.max(0.45,Math.min(1,1/mapScale));
+    $("map-marker").style.transform="scale("+inv.toFixed(3)+")";
+    const accPx=lastProj.accFrac*w*2;
+    $("map-acc").style.width=accPx.toFixed(1)+"px";
+    $("map-acc").style.height=accPx.toFixed(1)+"px";
+    $("map-acc").hidden=!lastProj.onSite;
+  }
+}
+function recenterMap(){
+  if(!lastProj)return;
+  const box=$("map-box"), w=box.clientWidth||1, h=box.clientHeight||1;
+  mapScale=2.4;
+  mapTx=(0.5-lastProj.x)*w*mapScale;
+  mapTy=(0.5-lastProj.y)*h*mapScale;
+  applyMapTransform();
+}
+function renderLocationUI(){
+  const pin=$("loc-pin"), dot=$("loc-dot"), st=$("loc-status"), btn=$("loc-enable");
+  const mk=$("map-marker"), ctr=$("map-center"), pdot=$("plan-dot");
+  if(lastProj){
+    pin.hidden=true; dot.hidden=false; btn.hidden=true;
+    dot.classList.toggle("onsite",lastProj.onSite);
+    pdot.classList.toggle("lime",!lastProj.onSite);
+    if(lastProj.onSite){
+      st.textContent="En direct · "+lastProj.zone+" (±"+Math.max(1,Math.round(lastProj.acc))+" m)";
+    }else if(lastProj.dist<1000){
+      st.textContent="À "+Math.round(lastProj.dist)+" m du Parc Expo Saint-Étienne";
+    }else{
+      st.textContent="À "+(lastProj.dist/1000).toFixed(1).replace(".",",")+" km du Parc Expo Saint-Étienne";
+    }
+    mk.hidden=false;
+    mk.classList.toggle("offsite",!lastProj.onSite);
+    mk.style.left=(lastProj.x*100).toFixed(2)+"%";
+    mk.style.top=(lastProj.y*100).toFixed(2)+"%";
+    ctr.hidden=false;
+    ctr.classList.toggle("onsite",lastProj.onSite);
+    applyMapTransform();
+  }else if(geoWatch!==null){
+    pin.hidden=true; dot.hidden=false; dot.classList.remove("onsite"); btn.hidden=true;
+    st.textContent="Recherche du signal GPS…";
+    mk.hidden=true; ctr.hidden=true;
+  }else{
+    pin.hidden=false; dot.hidden=true; btn.hidden=false;
+    st.textContent=geoDenied?"Localisation refusée dans les réglages du navigateur.":"Activez la localisation pour voir votre position en direct sur le plan.";
+    mk.hidden=true; ctr.hidden=true;
+  }
+}
+function startGeo(){
+  if(!("geolocation" in navigator)){
+    $("loc-status").textContent="Géolocalisation indisponible sur ce navigateur.";
+    $("loc-enable").hidden=true;
+    return;
+  }
+  if(geoWatch!==null)return;
+  geoDenied=false;
+  geoWatch=navigator.geolocation.watchPosition(
+    pos=>{lastProj=projectLocation(pos.coords);renderLocationUI()},
+    err=>{
+      if(err&&err.code===1){geoDenied=true;stopGeo()}
+      renderLocationUI();
+    },
+    {enableHighAccuracy:true,maximumAge:3000,timeout:15000}
+  );
+  renderLocationUI();
+}
+function stopGeo(){
+  if(geoWatch!==null){navigator.geolocation.clearWatch(geoWatch);geoWatch=null}
+}
+
+/* Map zoom & pan gestures (touch pinch + drag + wheel + double tap) */
+(function initMapGestures(){
+  const box=$("map-box");
+  let dragging=false, sx=0, sy=0, btx=0, bty=0;
+  let pinchDist=0, pinchScale=1, lastTap=0;
+  box.addEventListener("wheel",e=>{
+    e.preventDefault();
+    const factor=e.deltaY<0?1.18:0.85;
+    const old=mapScale;
+    mapScale=Math.max(1,Math.min(4,old*factor));
+    if(mapScale<=1.01){mapScale=1;mapTx=0;mapTy=0}
+    else{
+      const rect=box.getBoundingClientRect();
+      const cx=e.clientX-rect.left-rect.width/2, cy=e.clientY-rect.top-rect.height/2;
+      const ratio=mapScale/old;
+      mapTx=mapTx*ratio-cx*(ratio-1);
+      mapTy=mapTy*ratio-cy*(ratio-1);
+    }
+    applyMapTransform();
+  },{passive:false});
+
+  box.addEventListener("dblclick",e=>{
+    if(mapScale>1.15){mapScale=1;mapTx=0;mapTy=0}
+    else{
+      const rect=box.getBoundingClientRect();
+      const cx=e.clientX-rect.left-rect.width/2, cy=e.clientY-rect.top-rect.height/2;
+      mapScale=2.3;mapTx=-cx*mapScale;mapTy=-cy*mapScale;
+    }
+    applyMapTransform();
+  });
+
+  box.addEventListener("mousedown",e=>{
+    if(mapScale<=1.02)return;
+    dragging=true;sx=e.clientX;sy=e.clientY;btx=mapTx;bty=mapTy;
+  });
+  window.addEventListener("mousemove",e=>{
+    if(!dragging)return;
+    mapTx=btx+(e.clientX-sx);mapTy=bty+(e.clientY-sy);
+    applyMapTransform();
+  });
+  window.addEventListener("mouseup",()=>{dragging=false});
+
+  box.addEventListener("touchstart",e=>{
+    if(e.touches.length===2){
+      const t0=e.touches[0],t1=e.touches[1];
+      pinchDist=Math.hypot(t1.clientX-t0.clientX,t1.clientY-t0.clientY);
+      pinchScale=mapScale;
+      dragging=false;
+    }else if(e.touches.length===1){
+      const nowMs=Date.now();
+      if(nowMs-lastTap<280){
+        const t=e.touches[0],rect=box.getBoundingClientRect();
+        if(mapScale>1.15){mapScale=1;mapTx=0;mapTy=0}
+        else{
+          const cx=t.clientX-rect.left-rect.width/2, cy=t.clientY-rect.top-rect.height/2;
+          mapScale=2.3;mapTx=-cx*mapScale;mapTy=-cy*mapScale;
+        }
+        applyMapTransform();
+        lastTap=0;
+        return;
+      }
+      lastTap=nowMs;
+      if(mapScale>1.02){
+        dragging=true;sx=e.touches[0].clientX;sy=e.touches[0].clientY;btx=mapTx;bty=mapTy;
+      }
+    }
+  },{passive:true});
+
+  box.addEventListener("touchmove",e=>{
+    if(e.touches.length===2&&pinchDist>0){
+      e.preventDefault();
+      const t0=e.touches[0],t1=e.touches[1];
+      const d=Math.hypot(t1.clientX-t0.clientX,t1.clientY-t0.clientY);
+      mapScale=Math.max(1,Math.min(4,pinchScale*(d/pinchDist)));
+      if(mapScale<=1.01){mapScale=1;mapTx=0;mapTy=0}
+      applyMapTransform();
+    }else if(e.touches.length===1&&dragging&&mapScale>1.02){
+      e.preventDefault();
+      mapTx=btx+(e.touches[0].clientX-sx);
+      mapTy=bty+(e.touches[0].clientY-sy);
+      applyMapTransform();
+    }
+  },{passive:false});
+
+  box.addEventListener("touchend",()=>{dragging=false;pinchDist=0});
+  $("map-reset").addEventListener("click",()=>{mapScale=1;mapTx=0;mapTy=0;applyMapTransform()});
+  $("map-center").addEventListener("click",recenterMap);
+  $("loc-enable").addEventListener("click",startGeo);
+})();
+
+/* alerts */
+const queue=[];let shown=null;
+function buzz(){try{if(navigator.vibrate)navigator.vibrate([220,90,220])}catch(e){}}
+function sysNotify(s,d){
+  try{
+    if(!("Notification" in window)||Notification.permission!=="granted")return;
+    new Notification(s.name+" · "+fmt(s.start),{body:STAGES[s.stage]+" · "+(d<=0?"maintenant":until(d)),tag:"dys-"+s.id,icon:"./assets/icons/icon-192.png"});
+  }catch(e){}
+}
+function showAlert(){
+  shown=queue.shift()||null;
+  if(!shown){$("alert").hidden=true;return}
+  const n=now();
+  $("a-name").textContent=shown.name;
+  $("a-meta").textContent=fmt(shown.start)+" · "+STAGES[shown.stage];
+  $("a-cd").textContent=until(shown.start-n);
+  const more=$("a-more");more.hidden=!queue.length;more.textContent=queue.length?("+ "+queue.length+" autre"+(queue.length>1?"s":"")+" à suivre"):"";
+  $("alert").hidden=false;$("a-ok").focus();
+  buzz();sysNotify(shown,shown.start-n);
+}
+const enqueue=s=>{queue.push(s);if(!shown)showAlert()};
+function checkAlerts(n){
+  if(!prefs.alerts)return;
+  pool().forEach(s=>{
+    const d=s.start-n;
+    if(d>0&&d<=prefs.lead&&!alerted.has(s.id)){alerted.add(s.id);save("dys-alerted-v1",Array.from(alerted));enqueue(s)}
+  });
+}
+
+/* views and scrolling */
+function setView(v){
+  const valid=(v==="sel"||v==="plan")?v:"salles";
+  prefs.view=valid;save("dys-prefs-v1",prefs);
+  $("v-salles").hidden=valid!=="salles";
+  $("v-sel").hidden=valid!=="sel";
+  $("v-plan").hidden=valid!=="plan";
+  $("tab-salles").setAttribute("aria-selected",valid==="salles");
+  $("tab-sel").setAttribute("aria-selected",valid==="sel");
+  $("tab-plan").setAttribute("aria-selected",valid==="plan");
+  if(valid==="plan"){
+    if(!geoDenied&&geoWatch===null)startGeo();
+    requestAnimationFrame(applyMapTransform);
+  }
+}
+function scrollToNow(smooth){
+  const n=now(),beh=smooth&&!reduce?"smooth":"auto";let top;
+  if(prefs.view==="salles"){
+    const base=$("tl").getBoundingClientRect().top+window.scrollY;
+    top=base+y(Math.min(Math.max(n,T0),T1))-window.innerHeight*0.38;
+  }else if(prefs.view==="sel"){
+    const m=document.querySelector("#list .marker, #list .gnow");
+    top=m?m.getBoundingClientRect().top+window.scrollY-window.innerHeight*0.38:0;
+  }else{
+    const base=$("v-plan").getBoundingClientRect().top+window.scrollY-60;
+    top=Math.max(0,base);
+  }
+  window.scrollTo({top:Math.max(0,top),behavior:beh});
+}
+function focusSlot(id){
+  setView("salles");
+  const b=blocks.find(x=>x.s.id===id);if(!b)return;
+  b.el.scrollIntoView({block:"center",behavior:reduce?"auto":"smooth"});
+  b.el.classList.add("flash");setTimeout(()=>b.el.classList.remove("flash"),2200);
+}
+
+/* main refresh */
+function update(force){
+  const n=now();
+  const phase=n<OPEN?"before":n>=T1?"after":"live";
+  $("clock-t").textContent=fmt(n);$("simtag").hidden=!sim;
+  $("status").classList.toggle("live",phase==="live");
+  $("status-t").textContent=phase==="before"?"Ouverture à 18:15 · "+until(OPEN-n):phase==="live"?"En direct · "+fmt(n):"Soirée terminée";
+
+  const nl=$("nowl"),inside=n>=T0&&n<=T1;nl.hidden=!inside;
+  if(inside){nl.style.top=y(n)+"px";$("nowl-t").textContent=fmt(n)}
+
+  blocks.forEach(({el,s})=>{
+    const fav=favs.has(s.id),live=n>=s.start&&n<s.end;
+    el.classList.toggle("fav",fav);el.classList.toggle("off",!fav);
+    el.classList.toggle("live",live);el.classList.toggle("past",n>=s.end);
+    el.setAttribute("aria-pressed",fav);
+    if(live)el.style.setProperty("--p",((n-s.start)/(s.end-s.start)).toFixed(3));
+  });
+  ["hard","techno"].forEach(st=>{
+    const cur=SLOTS.find(s=>s.stage===st&&n>=s.start&&n<s.end);
+    $("oa-"+st).textContent=cur?"En cours : "+cur.name:phase==="before"?"Début à 18:15":"Terminé";
+  });
+
+  const nx=nextSlot(n);
+  $("nb-k").textContent="Prochain · "+(prefs.scope==="fav"?"ma sélection":"toutes les salles");
+  if(nx){
+    const same=pool().filter(s=>s.start===nx.start&&s!==nx).length;
+    $("nb-name").textContent=nx.name;
+    $("nb-meta").textContent=fmt(nx.start)+" · "+STAGES[nx.stage]+" · "+until(nx.start-n)+(same?" · +"+same+" autre"+(same>1?"s":""):"");
+  }else{
+    $("nb-name").textContent=phase==="after"?"Soirée terminée":"Plus d'artiste à venir";
+    $("nb-meta").textContent=phase==="after"?"Merci d'avoir fait la fête":"Arrêt du son à 04:00";
+  }
+
+  if(shown)$("a-cd").textContent=until(shown.start-n);
+  renderList(n,force);
+  checkAlerts(n);
+}
+
+/* settings */
+function permText(){
+  if(!("Notification" in window))return "Indisponibles ici";
+  const p=Notification.permission;
+  return p==="granted"?"Autorisées":p==="denied"?"Bloquées par le navigateur":"Pas encore autorisées";
+}
+function syncSettings(){
+  $("s-alerts").checked=prefs.alerts;$("s-wake").checked=prefs.wake;$("s-lead").value=String(prefs.lead);
+  $("sc-fav").setAttribute("aria-pressed",prefs.scope==="fav");$("sc-all").setAttribute("aria-pressed",prefs.scope==="all");
+  $("perm-t").textContent=permText();
+  $("bell-dot").hidden=!prefs.alerts;
+}
+const savePrefs=()=>{save("dys-prefs-v1",prefs);syncSettings();update(true)};
+function openSettings(){syncSettings();$("settings").hidden=false;$("set-close").focus()}
+function closeSettings(){$("settings").hidden=true;$("open-set").focus()}
+
+let wl=null;
+function wake(){
+  if(!prefs.wake||!navigator.wakeLock||document.visibilityState!=="visible"||wl)return;
+  navigator.wakeLock.request("screen").then(l=>{wl=l;l.addEventListener("release",()=>{wl=null})}).catch(()=>{});
+}
+
+/* PWA Install Prompt & Service Worker */
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();
+  deferredInstall=e;
+  $("pwa-install").hidden=false;
+});
+$("pwa-install").addEventListener("click",()=>{
+  if(!deferredInstall)return;
+  deferredInstall.prompt();
+  deferredInstall.userChoice.finally(()=>{deferredInstall=null;$("pwa-install").hidden=true});
+});
+window.addEventListener("appinstalled",()=>{
+  deferredInstall=null;$("pwa-install").hidden=true;
+  toast("Dystopia Live installé");
+});
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  });
+}
+
+/* If location permission already granted, start live tracking immediately */
+if(navigator.permissions&&navigator.permissions.query){
+  navigator.permissions.query({name:"geolocation"}).then(res=>{
+    if(res.state==="granted")startGeo();
+  }).catch(()=>{});
+}
+
+$("tab-salles").addEventListener("click",()=>setView("salles"));
+$("tab-sel").addEventListener("click",()=>{setView("sel");update(true)});
+$("tab-plan").addEventListener("click",()=>setView("plan"));
+$("nowbtn").addEventListener("click",()=>scrollToNow(true));
+$("nb-k").addEventListener("click",()=>{prefs.scope=prefs.scope==="fav"?"all":"fav";savePrefs();toast(prefs.scope==="fav"?"Prochain artiste de votre sélection":"Prochain artiste de toutes les salles")});
+$("open-set").addEventListener("click",openSettings);
+$("set-close").addEventListener("click",closeSettings);
+$("settings").addEventListener("click",e=>{if(e.target===$("settings"))closeSettings()});
+$("a-ok").addEventListener("click",showAlert);
+$("a-view").addEventListener("click",()=>{const id=shown&&shown.id;showAlert();if(id)focusSlot(id)});
+$("s-alerts").addEventListener("change",e=>{prefs.alerts=e.target.checked;savePrefs()});
+$("sc-fav").addEventListener("click",()=>{prefs.scope="fav";savePrefs()});
+$("sc-all").addEventListener("click",()=>{prefs.scope="all";savePrefs()});
+$("s-lead").addEventListener("change",e=>{prefs.lead=+e.target.value;savePrefs()});
+$("s-wake").addEventListener("change",e=>{prefs.wake=e.target.checked;save("dys-prefs-v1",prefs);if(prefs.wake)wake();else if(wl){wl.release();wl=null}});
+$("perm-b").addEventListener("click",()=>{
+  try{
+    if(!("Notification" in window)){syncSettings();return}
+    Promise.resolve(Notification.requestPermission()).then(syncSettings,syncSettings);
+  }catch(e){syncSettings()}
+});
+$("s-test").addEventListener("click",()=>{
+  const n=now(),s=nextSlot(n)||SLOTS[0];
+  closeSettings();enqueue(s);
+});
+$("sim-go").addEventListener("click",()=>{
+  const v=$("s-sim").value;if(!v)return;
+  const t=toMin(v);sim={base:t,at:Date.now()};
+  alerted.clear();save("dys-alerted-v1",[]);
+  closeSettings();update(true);scrollToNow(false);
+});
+$("sim-off").addEventListener("click",()=>{sim=null;alerted.clear();save("dys-alerted-v1",[]);closeSettings();update(true);scrollToNow(false)});
+$("s-reset").addEventListener("click",()=>{favs.clear();DEFAULT_IDS.forEach(id=>favs.add(id));save("dys-favs-v1",Array.from(favs));toast("Sélection de départ rétablie");update(true)});
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape")return;
+  if(!$("settings").hidden)closeSettings();else if(!$("alert").hidden)showAlert();
+});
+document.addEventListener("visibilitychange",()=>{update();wake()});
+
+buildTimeline();
+setView(prefs.view);
+syncSettings();
+renderLocationUI();
+update(true);
+const n0=now();
+if(n0>=OPEN&&n0<T1&&prefs.view!=="plan")requestAnimationFrame(()=>scrollToNow(false));
+setInterval(update,1000);
+wake();
+})();
+</script>
+
+</body>
+</html>
