@@ -1,4 +1,4 @@
-const CACHE_NAME = "dystopia-live-pwa-v1";
+const CACHE_NAME = "dystopia-live-pwa-v2";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -41,6 +41,27 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  const isHtml =
+    req.mode === "navigate" ||
+    req.destination === "document" ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith(".html");
+
+  if (isHtml) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === "basic") {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match("./index.html")))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(req).then((cached) => {

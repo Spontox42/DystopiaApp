@@ -72,6 +72,7 @@ sealed interface SelectionListItem {
         val endMin: Int,
         val nowFraction: Float?,
         val nowLabel: String?,
+        val isPast: Boolean = false,
     ) : SelectionListItem {
         override val stableKey: String = "gap-$startMin-$endMin"
     }
@@ -253,7 +254,7 @@ object DystopiaSchedule {
                 val gStart = entry.first as Int
                 val gEnd = entry.second as Int
                 val insideGap = liveOn && nowMin >= gStart && nowMin < gEnd
-                if (!markerDone && !insideGap && gStart > nowMin) {
+                if (!markerDone && !insideGap && gEnd > nowMin) {
                     result += SelectionListItem.NowMarker(nowFormatted)
                     markerDone = true
                 }
@@ -268,9 +269,10 @@ object DystopiaSchedule {
                     endMin = gEnd,
                     nowFraction = fraction,
                     nowLabel = if (insideGap) nowFormatted else null,
+                    isPast = nowMin >= gEnd,
                 )
             } else if (entry is Slot) {
-                if (!markerDone && entry.startMin > nowMin) {
+                if (!markerDone && entry.endMin > nowMin) {
                     result += SelectionListItem.NowMarker(nowFormatted)
                     markerDone = true
                 }

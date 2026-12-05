@@ -223,6 +223,7 @@ private fun SelectionGapCard(item: SelectionListItem.GapRow) {
         modifier = Modifier
             .fillMaxWidth()
             .height(gapHeight)
+            .alpha(if (item.isPast) 0.45f else 1f)
             .clip(shape),
     ) {
         val boxHeight = maxHeight
