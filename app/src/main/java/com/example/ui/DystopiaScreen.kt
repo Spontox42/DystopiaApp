@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
+import com.example.WidgetDeepLinkRequest
 import com.example.model.ActiveTab
 import com.example.model.DystopiaSchedule
 import com.example.model.SelectionListItem
@@ -79,8 +80,8 @@ import kotlinx.coroutines.delay
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DystopiaScreen(
-    widgetTabRequest: Pair<Long, ActiveTab>? = null,
-    onConsumeWidgetTabRequest: () -> Unit = {},
+    widgetDeepLinkRequest: WidgetDeepLinkRequest? = null,
+    onConsumeWidgetDeepLinkRequest: () -> Unit = {},
     viewModel: DystopiaViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -89,10 +90,10 @@ fun DystopiaScreen(
     val density = LocalDensity.current
     val listState = rememberLazyListState()
 
-    LaunchedEffect(widgetTabRequest) {
-        val target = widgetTabRequest?.second ?: return@LaunchedEffect
-        viewModel.openFromWidget(target)
-        onConsumeWidgetTabRequest()
+    LaunchedEffect(widgetDeepLinkRequest) {
+        val request = widgetDeepLinkRequest ?: return@LaunchedEffect
+        viewModel.openFromWidget(request.tab, request.day)
+        onConsumeWidgetDeepLinkRequest()
     }
 
     var notifGranted by remember { mutableStateOf(AlertHelper.hasNotificationPermission(context)) }

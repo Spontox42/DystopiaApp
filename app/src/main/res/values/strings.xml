@@ -128,4 +128,46 @@
     <string name="widget_preview_next_countdown">dans 1 h 20</string>
     <string name="widget_preview_next_artist">TODIEFOR</string>
     <string name="widget_preview_next_meta">02:30 · Techno</string>
+
+    <!-- Multi-Widget Suite Labels & Descriptions -->
+    <string name="widget_label_main">Dystopia · En direct &amp; Prochain</string>
+    <string name="widget_label_stages">Dystopia · 2 Salles en direct</string>
+    <string name="widget_desc_stages">Hard Music Stage et Techno Stage en direct avec progression, temps restant, favoris et prochain set par scène.</string>
+    <string name="widget_label_selection">Dystopia · Ma sélection</string>
+    <string name="widget_desc_selection">Vos 4 prochains sets sélectionnés avec indicateurs en direct, étoiles favoris et créneaux de pause.</string>
+    <string name="widget_label_countdown">Dystopia · Compte à rebours</string>
+    <string name="widget_desc_countdown">Grand compte à rebours jusqu\'au prochain artiste de votre sélection avec set en cours.</string>
+    <string name="widget_label_hub">Dystopia · Accès rapide &amp; Infos</string>
+    <string name="widget_desc_hub">Statut du festival, horaires entrées/son, accès direct aux Salles, à Ma sélection, au Plan et changement de jour.</string>
+
+    <string name="widget_cd_toggle_day">Changer de jour : Vendredi 4 ou Samedi 5 décembre</string>
+    <string name="widget_cd_favorite">Dans votre sélection</string>
+    <string name="widget_day_chip_format">%1$s ⇄</string>
+    <string name="widget_stages_header">2 Salles</string>
+    <string name="widget_stage_up_next_format">Ensuite : %1$s · %2$s</string>
+    <string name="widget_stage_up_next_fav_format">Ensuite : ★ %1$s · %2$s</string>
+    <string name="widget_stage_first_format">Début %1$s · %2$s</string>
+    <string name="widget_stage_no_more">Dernier set de la soirée</string>
+    <string name="widget_selection_count_format">%1$d sets</string>
+    <string name="widget_selection_count_one">1 set</string>
+    <string name="widget_selection_empty_short">Touchez pour choisir vos artistes dans Salles</string>
+    <string name="widget_selection_done_short">Tous vos sets sélectionnés sont passés</string>
+    <string name="widget_gap_label_format">%1$s – %2$s · Pause (%3$s)</string>
+    <string name="widget_gap_now_format">Pause en cours · jusqu\'à %1$s</string>
+    <string name="widget_countdown_live_sub_format">En direct : %1$s</string>
+    <string name="widget_rules_compact">Entrées 02:30 · Son 04:00</string>
+    <string name="widget_hub_status_live_format">En direct · %1$s</string>
+    <string name="widget_hub_status_before_format">Ouverture 18:15 · %1$s</string>
+    <string name="widget_hub_status_after">Soirée terminée · Merci !</string>
+    <string name="widget_hub_sel_count_format">Sélection (%1$d)</string>
+    <string name="widget_preview_day_chip">Ven 4 déc ⇄</string>
+    <string name="widget_preview_techno_artist">KARAH</string>
+    <string name="widget_preview_techno_time">01:00 – 02:30</string>
+    <string name="widget_preview_techno_next">Ensuite : ★ Todiefor · 02:30</string>
+    <string name="widget_preview_hard_next">Ensuite : 99PRBLMZ · 01:30</string>
+    <string name="widget_preview_gap">01:30 – 02:30 · Pause (1 h)</string>
+    <string name="widget_preview_countdown_hero">1h20</string>
+    <string name="widget_preview_agenda_count">9 sets</string>
+    <string name="widget_preview_agenda_3_artist">UNICORN ON K</string>
+    <string name="widget_preview_agenda_3_time">03:15 – 04:00 · Hard Music</string>
 </resources>

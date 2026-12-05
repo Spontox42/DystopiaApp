@@ -11,12 +11,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.model.ActiveTab
+import com.example.model.FestivalDay
 import com.example.ui.DystopiaScreen
 import com.example.ui.theme.DystopiaTheme
 import com.example.util.AlertHelper
 
+data class WidgetDeepLinkRequest(
+    val nonce: Long,
+    val tab: ActiveTab?,
+    val day: FestivalDay?,
+)
+
 class MainActivity : ComponentActivity() {
-    private var widgetTabRequest by mutableStateOf<Pair<Long, ActiveTab>?>(null)
+    private var widgetDeepLinkRequest by mutableStateOf<WidgetDeepLinkRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,8 +36,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             DystopiaTheme {
                 DystopiaScreen(
-                    widgetTabRequest = widgetTabRequest,
-                    onConsumeWidgetTabRequest = { widgetTabRequest = null },
+                    widgetDeepLinkRequest = widgetDeepLinkRequest,
+                    onConsumeWidgetDeepLinkRequest = { widgetDeepLinkRequest = null },
                 )
             }
         }
@@ -43,13 +50,23 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleWidgetIntent(intent: Intent?) {
-        val tabKey = intent?.getStringExtra(EXTRA_TARGET_TAB) ?: return
-        val tab = ActiveTab.entries.firstOrNull { it.key == tabKey } ?: return
-        widgetTabRequest = System.nanoTime() to tab
+        if (intent == null) return
+        val tabKey = intent.getStringExtra(EXTRA_TARGET_TAB)
+        val dayKey = intent.getStringExtra(EXTRA_TARGET_DAY)
+        val tab = tabKey?.let { key -> ActiveTab.entries.firstOrNull { it.key == key } }
+        val day = dayKey?.let { key -> FestivalDay.entries.firstOrNull { it.key == key } }
+        if (tab == null && day == null) return
+        widgetDeepLinkRequest = WidgetDeepLinkRequest(
+            nonce = System.nanoTime(),
+            tab = tab,
+            day = day,
+        )
         intent.removeExtra(EXTRA_TARGET_TAB)
+        intent.removeExtra(EXTRA_TARGET_DAY)
     }
 
     companion object {
         const val EXTRA_TARGET_TAB = "com.example.extra.TARGET_TAB"
+        const val EXTRA_TARGET_DAY = "com.example.extra.TARGET_DAY"
     }
 }

@@ -15,7 +15,7 @@ import com.example.model.SelectionListItem
 import com.example.model.SimClock
 import com.example.model.Slot
 import com.example.model.Stage
-import com.example.widget.DystopiaWidgetProvider
+import com.example.widget.DystopiaWidgetCoordinator
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -78,6 +78,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     private var simHour: Int = 21
     private var simMinute: Int = 28
     private var pendingDeepLinkTab: ActiveTab? = null
+    private var pendingDeepLinkDay: FestivalDay? = null
     private var initialLoadComplete: Boolean = false
 
     private var toastJob: Job? = null
@@ -94,6 +95,11 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             val stored = repository.storedData.first()
             favIds = stored.favIds
             val deepLinkTab = pendingDeepLinkTab
+            val deepLinkDay = pendingDeepLinkDay
+            if (deepLinkDay != null) {
+                selectedDay = deepLinkDay
+                pendingDeepLinkDay = null
+            }
             prefs = if (deepLinkTab != null) {
                 stored.prefs.copy(activeTab = deepLinkTab)
             } else {
@@ -246,13 +252,19 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         refresh(checkForAlerts = false)
     }
 
-    fun openFromWidget(tab: ActiveTab) {
+    fun openFromWidget(tab: ActiveTab?, day: FestivalDay?) {
         if (!initialLoadComplete) {
-            pendingDeepLinkTab = tab
+            if (tab != null) pendingDeepLinkTab = tab
+            if (day != null) pendingDeepLinkDay = day
         }
-        prefs = prefs.copy(activeTab = tab)
-        val snapshot = prefs
-        viewModelScope.launch { repository.savePrefs(snapshot) }
+        if (day != null) {
+            selectedDay = day
+        }
+        if (tab != null) {
+            prefs = prefs.copy(activeTab = tab)
+            val snapshot = prefs
+            viewModelScope.launch { repository.savePrefs(snapshot) }
+        }
         refresh(checkForAlerts = false)
     }
 
@@ -277,7 +289,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         val snapshot = favIds
         viewModelScope.launch {
             repository.saveFavIds(snapshot)
-            DystopiaWidgetProvider.requestUpdate(appContext)
+            DystopiaWidgetCoordinator.requestUpdateAll(appContext)
         }
         val msg = if (added) {
             appContext.getString(R.string.toast_added_format, slot.name)
@@ -294,7 +306,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         val snapshot = prefs
         viewModelScope.launch {
             repository.savePrefs(snapshot)
-            DystopiaWidgetProvider.requestUpdate(appContext)
+            DystopiaWidgetCoordinator.requestUpdateAll(appContext)
         }
         val msg = if (newScope == AlertScope.FAV) {
             appContext.getString(R.string.toast_scope_fav)
@@ -331,7 +343,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         val snapshot = prefs
         viewModelScope.launch {
             repository.savePrefs(snapshot)
-            DystopiaWidgetProvider.requestUpdate(appContext)
+            DystopiaWidgetCoordinator.requestUpdateAll(appContext)
         }
         refresh(checkForAlerts = true)
     }
@@ -391,7 +403,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         val snapshot = favIds
         viewModelScope.launch {
             repository.saveFavIds(snapshot)
-            DystopiaWidgetProvider.requestUpdate(appContext)
+            DystopiaWidgetCoordinator.requestUpdateAll(appContext)
         }
         showToast(appContext.getString(R.string.toast_reset_done))
         refresh(checkForAlerts = true)

@@ -24,7 +24,12 @@ data class StoredDystopiaData(
     val favIds: Set<String>,
     val prefs: DystopiaPrefs,
     val alertedIds: Set<String>,
-)
+    val widgetDayKey: String = WIDGET_DAY_AUTO,
+) {
+    companion object {
+        const val WIDGET_DAY_AUTO = "auto"
+    }
+}
 
 class DystopiaPreferencesRepository(private val context: Context) {
 
@@ -38,6 +43,7 @@ class DystopiaPreferencesRepository(private val context: Context) {
         val ACTIVE_TAB = stringPreferencesKey("dys_view_v1")
         val KEEP_SCREEN_ON = booleanPreferencesKey("dys_wake_v1")
         val ALERTED_IDS = stringSetPreferencesKey("dys_alerted_v1")
+        val WIDGET_DAY_KEY = stringPreferencesKey("dys_widget_day_v1")
     }
 
     val storedData: Flow<StoredDystopiaData> = context.dystopiaDataStore.data.map { p ->
@@ -57,6 +63,7 @@ class DystopiaPreferencesRepository(private val context: Context) {
             else -> ActiveTab.SALLES
         }
         val leadMinutes = p[Keys.LEAD_MINUTES]?.takeIf { it in DystopiaSchedule.leadTimeOptions } ?: 10
+        val widgetDayKey = p[Keys.WIDGET_DAY_KEY] ?: StoredDystopiaData.WIDGET_DAY_AUTO
 
         StoredDystopiaData(
             favIds = favIds,
@@ -68,6 +75,7 @@ class DystopiaPreferencesRepository(private val context: Context) {
                 keepScreenOn = p[Keys.KEEP_SCREEN_ON] ?: false,
             ),
             alertedIds = p[Keys.ALERTED_IDS] ?: emptySet(),
+            widgetDayKey = widgetDayKey,
         )
     }
 
@@ -92,6 +100,12 @@ class DystopiaPreferencesRepository(private val context: Context) {
     suspend fun saveAlertedIds(alertedIds: Set<String>) {
         context.dystopiaDataStore.edit { p ->
             p[Keys.ALERTED_IDS] = alertedIds
+        }
+    }
+
+    suspend fun saveWidgetDayKey(dayKey: String) {
+        context.dystopiaDataStore.edit { p ->
+            p[Keys.WIDGET_DAY_KEY] = dayKey
         }
     }
 }
