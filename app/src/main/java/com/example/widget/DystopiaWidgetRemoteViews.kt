@@ -26,18 +26,6 @@ internal object DystopiaWidgetRemoteViews {
             R.id.widget_main_area,
             openAppPendingIntent(context, targetTab = null, targetDay = snapshot.day, requestCode = REQ_MAIN_OPEN),
         )
-        views.setOnClickPendingIntent(
-            R.id.widget_tab_salles,
-            openAppPendingIntent(context, ActiveTab.SALLES, snapshot.day, REQ_MAIN_SALLES),
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_tab_selection,
-            openAppPendingIntent(context, ActiveTab.SELECTION, snapshot.day, REQ_MAIN_SELECTION),
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_tab_plan,
-            openAppPendingIntent(context, ActiveTab.PLAN, snapshot.day, REQ_MAIN_PLAN),
-        )
 
         val live = snapshot.liveSlot
         when {
@@ -659,9 +647,6 @@ internal object DystopiaWidgetRemoteViews {
     private const val REQ_REFRESH = 4200
     private const val REQ_TOGGLE_DAY = 4201
     private const val REQ_MAIN_OPEN = 4210
-    private const val REQ_MAIN_SALLES = 4211
-    private const val REQ_MAIN_SELECTION = 4212
-    private const val REQ_MAIN_PLAN = 4213
     private const val REQ_STAGES_OPEN = 4220
     private const val REQ_SELECTION_OPEN = 4230
     private const val REQ_COUNTDOWN_OPEN = 4240

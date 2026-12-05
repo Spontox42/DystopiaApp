@@ -101,7 +101,7 @@
     <string name="notif_now">maintenant</string>
 
     <!-- Lock Screen & Home Screen Widget -->
-    <string name="widget_description">Set en direct, prochain artiste de votre sélection et accès rapide aux Salles, à Ma sélection et au Plan.</string>
+    <string name="widget_description">Set en direct avec barre de progression, prochain artiste de votre sélection et changement de jour.</string>
     <string name="widget_header_title">Dystopia Live</string>
     <string name="widget_updated_format">Mis à jour %1$s</string>
     <string name="widget_cd_refresh">Actualiser le widget Dystopia Live</string>
