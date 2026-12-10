@@ -55,28 +55,23 @@ data class DystopiaWidgetSnapshot(
     val nextIsFavorite: Boolean,
     val nextConcurrentCount: Int,
     val nextCountdownMinutes: Double?,
-    val hardStage: StageWidgetState,
-    val technoStage: StageWidgetState,
+    val mainStage: StageWidgetState,
     val upcomingAgenda: List<WidgetAgendaItem>,
     val nextRefreshDelayMillis: Long?,
 ) {
     companion object {
         fun resolveWidgetDay(dayKey: String): FestivalDay = when (dayKey) {
-            FestivalDay.FRIDAY.key -> FestivalDay.FRIDAY
-            FestivalDay.SATURDAY.key -> FestivalDay.SATURDAY
+            FestivalDay.THURSDAY.key -> FestivalDay.THURSDAY
             else -> DystopiaSchedule.defaultFestivalDay()
         }
 
-        fun toggledDay(current: FestivalDay): FestivalDay = when (current) {
-            FestivalDay.FRIDAY -> FestivalDay.SATURDAY
-            FestivalDay.SATURDAY -> FestivalDay.FRIDAY
-        }
+        fun toggledDay(current: FestivalDay): FestivalDay = FestivalDay.THURSDAY
 
         fun compute(
             nowMin: Double,
             favIds: Set<String>,
             preferredScope: AlertScope,
-            day: FestivalDay = FestivalDay.FRIDAY,
+            day: FestivalDay = FestivalDay.THURSDAY,
         ): DystopiaWidgetSnapshot {
             val phase = DystopiaSchedule.phaseFor(nowMin)
             val daySlots = DystopiaSchedule.slotsFor(day)
@@ -87,8 +82,7 @@ data class DystopiaWidgetSnapshot(
                 preferredScope
             }
 
-            val hardStage = computeStageState(Stage.HARD, daySlots, dayFavIds, nowMin, phase)
-            val technoStage = computeStageState(Stage.TECHNO, daySlots, dayFavIds, nowMin, phase)
+            val mainStage = computeStageState(Stage.MAIN, daySlots, dayFavIds, nowMin, phase)
 
             val liveInFav = if (phase == EventPhase.LIVE) {
                 daySlots
@@ -141,8 +135,8 @@ data class DystopiaWidgetSnapshot(
             val refreshDelayMs = computeNextRefreshDelayMillis(
                 nowMin = nowMin,
                 phase = phase,
-                liveSlots = listOfNotNull(liveSlot, hardStage.liveSlot, technoStage.liveSlot),
-                nextSlots = listOfNotNull(next, hardStage.nextSlot, technoStage.nextSlot),
+                liveSlots = listOfNotNull(liveSlot, mainStage.liveSlot),
+                nextSlots = listOfNotNull(next, mainStage.nextSlot),
             )
 
             return DystopiaWidgetSnapshot(
@@ -160,8 +154,7 @@ data class DystopiaWidgetSnapshot(
                 nextIsFavorite = next != null && next.id in dayFavIds,
                 nextConcurrentCount = concurrent,
                 nextCountdownMinutes = nextDiff,
-                hardStage = hardStage,
-                technoStage = technoStage,
+                mainStage = mainStage,
                 upcomingAgenda = agenda,
                 nextRefreshDelayMillis = refreshDelayMs,
             )

@@ -148,15 +148,14 @@ internal object DystopiaWidgetRemoteViews {
             REQ_STAGES_OPEN,
         )
         views.setOnClickPendingIntent(R.id.stage_hard_card, openStagesIntent)
-        views.setOnClickPendingIntent(R.id.stage_techno_card, openStagesIntent)
+        views.setViewVisibility(R.id.stage_techno_card, View.GONE)
 
-        val highlightHardDefault = !snapshot.hardStage.isLiveFavorite && !snapshot.technoStage.isLiveFavorite
         bindStageCard(
             views = views,
             context = context,
             snapshot = snapshot,
-            state = snapshot.hardStage,
-            highlightCard = snapshot.hardStage.isLiveFavorite || highlightHardDefault,
+            state = snapshot.mainStage,
+            highlightCard = snapshot.mainStage.liveSlot != null || snapshot.phase == EventPhase.BEFORE,
             cardId = R.id.stage_hard_card,
             badgeId = R.id.hard_badge,
             starId = R.id.hard_star,
@@ -165,21 +164,6 @@ internal object DystopiaWidgetRemoteViews {
             progressId = R.id.hard_progress,
             nextId = R.id.hard_next,
             remainingId = R.id.hard_remaining,
-        )
-        bindStageCard(
-            views = views,
-            context = context,
-            snapshot = snapshot,
-            state = snapshot.technoStage,
-            highlightCard = snapshot.technoStage.isLiveFavorite,
-            cardId = R.id.stage_techno_card,
-            badgeId = R.id.techno_badge,
-            starId = R.id.techno_star,
-            timeId = R.id.techno_time,
-            artistId = R.id.techno_artist,
-            progressId = R.id.techno_progress,
-            nextId = R.id.techno_next,
-            remainingId = R.id.techno_remaining,
         )
         return views
     }
@@ -475,7 +459,7 @@ internal object DystopiaWidgetRemoteViews {
             )
             views.setTextViewText(
                 R.id.countdown_hero_value,
-                if (isAfter) context.getString(R.string.widget_badge_done) else "04:00",
+                if (isAfter) context.getString(R.string.widget_badge_done) else "00:15",
             )
         }
 
@@ -522,9 +506,10 @@ internal object DystopiaWidgetRemoteViews {
             R.id.widget_tab_selection,
             openAppPendingIntent(context, ActiveTab.SELECTION, snapshot.day, REQ_HUB_SELECTION),
         )
-        views.setOnClickPendingIntent(
-            R.id.widget_tab_plan,
-            openAppPendingIntent(context, ActiveTab.PLAN, snapshot.day, REQ_HUB_PLAN),
+        views.setViewVisibility(R.id.widget_tab_plan, View.GONE)
+        views.setViewVisibility(
+            R.id.widget_day_chip,
+            if (FestivalDay.entries.size > 1) View.VISIBLE else View.GONE,
         )
         views.setOnClickPendingIntent(R.id.widget_day_chip, toggleDayPendingIntent(context))
 
@@ -547,7 +532,11 @@ internal object DystopiaWidgetRemoteViews {
     ) {
         views.setTextViewText(
             R.id.widget_day_chip,
-            context.getString(R.string.widget_day_chip_format, dayShortLabel(context, snapshot.day)),
+            if (FestivalDay.entries.size > 1) {
+                context.getString(R.string.widget_day_chip_format, dayShortLabel(context, snapshot.day))
+            } else {
+                dayShortLabel(context, snapshot.day)
+            },
         )
         views.setOnClickPendingIntent(R.id.widget_day_chip, toggleDayPendingIntent(context))
         if (hasUpdatedTime) {
@@ -560,8 +549,7 @@ internal object DystopiaWidgetRemoteViews {
     }
 
     private fun dayShortLabel(context: Context, day: FestivalDay): String = when (day) {
-        FestivalDay.FRIDAY -> context.getString(R.string.day_friday_short)
-        FestivalDay.SATURDAY -> context.getString(R.string.day_saturday_short)
+        FestivalDay.THURSDAY -> context.getString(R.string.day_thursday_short)
     }
 
     private fun formatNextMeta(
@@ -571,8 +559,7 @@ internal object DystopiaWidgetRemoteViews {
         concurrentCount: Int,
     ): String {
         val shortStage = when (stage) {
-            Stage.HARD -> context.getString(R.string.widget_stage_short_hard)
-            Stage.TECHNO -> context.getString(R.string.widget_stage_short_techno)
+            Stage.MAIN -> context.getString(R.string.widget_stage_short_main)
         }
         val base = context.getString(
             R.string.widget_next_meta_format,

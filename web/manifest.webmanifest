@@ -1,7 +1,7 @@
 {
-  "name": "Dystopia Live — Saint-Étienne",
-  "short_name": "Dystopia Live",
-  "description": "Timetable en direct, ma sélection, alertes avant chaque set et plan interactif GPS du Parc Expo Saint-Étienne pour Dystopia.",
+  "name": "Timetable Live — Jeudi 10 décembre",
+  "short_name": "Timetable Live",
+  "description": "Timetable en direct, ma sélection et alertes avant chaque set pour le concert du jeudi 10 décembre.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

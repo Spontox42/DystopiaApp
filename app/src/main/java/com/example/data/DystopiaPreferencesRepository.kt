@@ -34,8 +34,7 @@ data class StoredDystopiaData(
 class DystopiaPreferencesRepository(private val context: Context) {
 
     private object Keys {
-        val FAV_INITIALIZED = booleanPreferencesKey("dys_favs_init_v1")
-        val SAT_FAV_INITIALIZED = booleanPreferencesKey("dys_sat_favs_init_v1")
+        val THU_FAV_INITIALIZED = booleanPreferencesKey("dys_thu_favs_init_v1")
         val FAV_IDS = stringSetPreferencesKey("dys_favs_v1")
         val ALERTS_ENABLED = booleanPreferencesKey("dys_alerts_v1")
         val SCOPE = stringPreferencesKey("dys_scope_v1")
@@ -47,11 +46,9 @@ class DystopiaPreferencesRepository(private val context: Context) {
     }
 
     val storedData: Flow<StoredDystopiaData> = context.dystopiaDataStore.data.map { p ->
-        val initialized = p[Keys.FAV_INITIALIZED] ?: false
-        val satInitialized = p[Keys.SAT_FAV_INITIALIZED] ?: false
-        val favIds = if (initialized) {
-            val saved = (p[Keys.FAV_IDS] ?: emptySet()).filter { it in DystopiaSchedule.knownIds }.toSet()
-            if (satInitialized) saved else saved + DystopiaSchedule.defaultSaturdayFavIds
+        val thuInitialized = p[Keys.THU_FAV_INITIALIZED] ?: false
+        val favIds = if (thuInitialized) {
+            (p[Keys.FAV_IDS] ?: emptySet()).filter { it in DystopiaSchedule.knownIds }.toSet()
         } else {
             DystopiaSchedule.defaultFavIds
         }
@@ -59,7 +56,6 @@ class DystopiaPreferencesRepository(private val context: Context) {
         val scope = if (p[Keys.SCOPE] == AlertScope.ALL.key) AlertScope.ALL else AlertScope.FAV
         val activeTab = when (p[Keys.ACTIVE_TAB]) {
             ActiveTab.SELECTION.key -> ActiveTab.SELECTION
-            ActiveTab.PLAN.key -> ActiveTab.PLAN
             else -> ActiveTab.SALLES
         }
         val leadMinutes = p[Keys.LEAD_MINUTES]?.takeIf { it in DystopiaSchedule.leadTimeOptions } ?: 10
@@ -81,8 +77,7 @@ class DystopiaPreferencesRepository(private val context: Context) {
 
     suspend fun saveFavIds(favIds: Set<String>) {
         context.dystopiaDataStore.edit { p ->
-            p[Keys.FAV_INITIALIZED] = true
-            p[Keys.SAT_FAV_INITIALIZED] = true
+            p[Keys.THU_FAV_INITIALIZED] = true
             p[Keys.FAV_IDS] = favIds
         }
     }

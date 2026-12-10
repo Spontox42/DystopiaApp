@@ -69,10 +69,9 @@ fun TimelineView(
     onToggleFav: (Slot) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val totalHeightDp = (DystopiaSchedule.timelineYDp(DystopiaSchedule.T1) + 16f).dp
+    val totalHeightDp = (DystopiaSchedule.timelineYDp(DystopiaSchedule.AXIS_END) + 16f).dp
     val daySlots = DystopiaSchedule.slotsFor(selectedDay)
-    val hardSlots = daySlots.filter { it.stage == Stage.HARD }
-    val technoSlots = daySlots.filter { it.stage == Stage.TECHNO }
+    val mainSlots = daySlots.filter { it.stage == Stage.MAIN }
 
     Column(
         modifier = modifier
@@ -101,11 +100,11 @@ fun TimelineView(
                 .height(totalHeightDp)
                 .testTag("stages_timeline"),
         ) {
-            // Dashed hour lines & hour labels (18H .. 4H)
+            // Dashed hour lines & hour labels (19H .. 1H)
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val leftStart = 44.dp.toPx()
                 val dashEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()), 0f)
-                for (hour in 18..28) {
+                for (hour in 19..25) {
                     val yPx = DystopiaSchedule.timelineYDp(hour * 60).dp.toPx()
                     drawLine(
                         color = DystopiaPalette.Line,
@@ -117,7 +116,7 @@ fun TimelineView(
                 }
             }
 
-            for (hour in 18..28) {
+            for (hour in 19..25) {
                 val yDp = DystopiaSchedule.timelineYDp(hour * 60).dp
                 Text(
                     text = "${hour % 24}H",
@@ -136,24 +135,14 @@ fun TimelineView(
                 )
             }
 
-            // Two stage columns aligned with stage headers
+            // Single stage column aligned with stage header
             Row(
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Spacer(modifier = Modifier.width(44.dp))
                 StageColumn(
-                    slots = hardSlots,
-                    nowMin = nowMin,
-                    favIds = favIds,
-                    flashingSlotId = flashingSlotId,
-                    onToggleFav = onToggleFav,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                )
-                StageColumn(
-                    slots = technoSlots,
+                    slots = mainSlots,
                     nowMin = nowMin,
                     favIds = favIds,
                     flashingSlotId = flashingSlotId,
@@ -165,7 +154,7 @@ fun TimelineView(
             }
 
             // Live red/coral "Now" line
-            if (nowMin >= DystopiaSchedule.T0 && nowMin <= DystopiaSchedule.T1) {
+            if (nowMin >= DystopiaSchedule.T0 && nowMin <= DystopiaSchedule.AXIS_END) {
                 val nowY by animateDpAsState(
                     targetValue = DystopiaSchedule.timelineYDp(nowMin).dp,
                     animationSpec = tween(durationMillis = 800),
@@ -393,11 +382,11 @@ private fun TimelineSlotBlock(
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = "$startText – $endText",
+                text = "$startText – $endText · ${slot.durationMin}'",
                 style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.5.sp,
                     letterSpacing = 0.3.sp,
                     color = DystopiaPalette.BlockInk.copy(alpha = 0.92f),
                     fontFeatureSettings = "tnum",
@@ -410,12 +399,12 @@ private fun TimelineSlotBlock(
                 style = TextStyle(
                     fontFamily = AntonFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 14.5.sp,
-                    lineHeight = 15.5.sp,
-                    letterSpacing = 0.3.sp,
+                    fontSize = 17.sp,
+                    lineHeight = 18.sp,
+                    letterSpacing = 0.4.sp,
                     color = DystopiaPalette.BlockInk,
                 ),
-                maxLines = if (slot.durationMin <= 30) 1 else 2,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )

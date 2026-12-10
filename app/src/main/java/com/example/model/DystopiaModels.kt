@@ -12,13 +12,11 @@ enum class FestivalDay(
     val title: String,
     val shortLabel: String,
 ) {
-    FRIDAY("fri", 4, "Vendredi 4 décembre", "Ven 4 déc"),
-    SATURDAY("sat", 5, "Samedi 5 décembre", "Sam 5 déc"),
+    THURSDAY("thu", 10, "Jeudi 10 décembre", "Jeu 10 déc"),
 }
 
 enum class Stage(val key: String, val label: String) {
-    HARD("hard", "Hard Music Stage"),
-    TECHNO("techno", "Techno Stage"),
+    MAIN("main", "Scène principale"),
 }
 
 enum class AlertScope(val key: String) {
@@ -96,85 +94,36 @@ sealed interface SelectionListItem {
 }
 
 object DystopiaSchedule {
-    const val T0 = 18 * 60          // 18:00 (1080)
-    const val OPEN = 18 * 60 + 15   // 18:15 (1095)
-    const val T1 = 28 * 60          // 04:00 (1680)
-    const val PPM = 1.7f            // 1.7 dp per minute
+    const val T0 = 19 * 60          // 19:00 (1140)
+    const val OPEN = 19 * 60 + 45   // 19:45 (1185)
+    const val T1 = 24 * 60 + 15     // 00:15 (1455)
+    const val AXIS_END = 25 * 60    // 01:00 (1500)
+    const val PPM = 2.1f            // 2.1 dp per minute
     const val PAD = 10f             // 10 dp top padding
 
-    private val rawFridaySlots = listOf(
-        arrayOf("hard", "18:15", "19:00", "Chaos Project", ""),
-        arrayOf("hard", "19:00", "19:45", "The Masochist", ""),
-        arrayOf("hard", "19:45", "20:30", "Catscan vs Negative A", ""),
-        arrayOf("hard", "20:30", "21:30", "DJ The Prophet", ""),
-        arrayOf("hard", "21:30", "22:15", "Korsakoff vs Predator", ""),
-        arrayOf("hard", "22:15", "23:15", "Dr. Peacock", ""),
-        arrayOf("hard", "23:15", "00:00", "Slaughterhouse", "by N-Vitral & Deadly Guns"),
-        arrayOf("hard", "00:00", "00:45", "Partyraiser vs Spitnoise", ""),
-        arrayOf("hard", "00:45", "01:30", "Mind Compressor vs The Dope Doctor", ""),
-        arrayOf("hard", "01:30", "02:15", "99PRBLMZ", ""),
-        arrayOf("hard", "02:15", "02:45", "Dr.Z", ""),
-        arrayOf("hard", "02:45", "03:15", "MBK vs Chaotic Hostility", ""),
-        arrayOf("hard", "03:15", "04:00", "Unicorn On K", ""),
-        arrayOf("techno", "18:15", "19:30", "Uphoria", ""),
-        arrayOf("techno", "19:30", "21:00", "Teksa", ""),
-        arrayOf("techno", "21:00", "22:00", "Billx", ""),
-        arrayOf("techno", "22:00", "23:30", "6EJOU", ""),
-        arrayOf("techno", "23:30", "01:00", "Lesssss", ""),
-        arrayOf("techno", "01:00", "02:30", "Karah", ""),
-        arrayOf("techno", "02:30", "04:00", "Todiefor", ""),
+    private val rawThursdaySlots = listOf(
+        arrayOf("main", "19:45", "20:15", "Tracy De Sa", ""),
+        arrayOf("main", "20:30", "21:15", "Felhur & Andro", ""),
+        arrayOf("main", "21:30", "22:15", "Al'Tarba", ""),
+        arrayOf("main", "22:45", "00:15", "Neg'Marrons", ""),
     )
 
-    private val rawSaturdaySlots = listOf(
-        arrayOf("hard", "18:15", "19:00", "Zelecter", ""),
-        arrayOf("hard", "19:00", "20:00", "Max Enforcer", ""),
-        arrayOf("hard", "20:00", "21:00", "Sound Rush", ""),
-        arrayOf("hard", "21:00", "22:00", "D-Block & S-te-Fan", ""),
-        arrayOf("hard", "22:00", "23:15", "Vertile Live", "Everything Changes"),
-        arrayOf("hard", "23:15", "00:00", "The Saints", ""),
-        arrayOf("hard", "00:00", "00:30", "Deluzion", ""),
-        arrayOf("hard", "00:30", "01:00", "Omnya", "Carnage Frozen Veins"),
-        arrayOf("hard", "01:00", "01:45", "Chapter V vs Faceless", ""),
-        arrayOf("hard", "01:45", "02:30", "Sickmode & Krowdexx", "presents Noisemakers"),
-        arrayOf("hard", "02:30", "03:15", "Fraw pres. Super Nova", "Live"),
-        arrayOf("hard", "03:15", "04:00", "Lekkerfaces", ""),
-        arrayOf("techno", "18:15", "19:15", "EVN", ""),
-        arrayOf("techno", "19:15", "20:30", "Dikke Baap", ""),
-        arrayOf("techno", "20:30", "22:00", "CLTX", ""),
-        arrayOf("techno", "22:00", "23:30", "Marie Vaunt", ""),
-        arrayOf("techno", "23:30", "01:00", "Azyr", ""),
-        arrayOf("techno", "01:00", "02:30", "Creeds", ""),
-        arrayOf("techno", "02:30", "04:00", "Poltergst", ""),
-    )
-
-    private val defaultFridayNames = setOf(
-        "Teksa",
-        "DJ The Prophet",
-        "Billx",
-        "Korsakoff vs Predator",
-        "Dr. Peacock",
-        "Slaughterhouse",
-        "Partyraiser vs Spitnoise",
-        "Mind Compressor vs The Dope Doctor",
-        "Todiefor",
-    )
-
-    private val defaultSaturdayNames = setOf(
-        "Sound Rush",
-        "Creeds",
-        "Lekkerfaces",
+    private val defaultThursdayNames = setOf(
+        "Tracy De Sa",
+        "Felhur & Andro",
+        "Al'Tarba",
+        "Neg'Marrons",
     )
 
     private fun parseSlots(day: FestivalDay, rows: List<Array<String>>): List<Slot> {
-        val prefix = if (day == FestivalDay.FRIDAY) "" else "${day.key}-"
+        val prefix = "${day.key}-"
         return rows.map { row ->
-            val stage = if (row[0] == "hard") Stage.HARD else Stage.TECHNO
             val startStr = row[1]
             val endStr = row[2]
             Slot(
                 id = "$prefix${row[0]}-${startStr.replace(":", "")}",
                 day = day,
-                stage = stage,
+                stage = Stage.MAIN,
                 startMin = toEventMinutes(startStr),
                 endMin = toEventMinutes(endStr),
                 name = row[3],
@@ -183,36 +132,28 @@ object DystopiaSchedule {
         }
     }
 
-    val fridaySlots: List<Slot> = parseSlots(FestivalDay.FRIDAY, rawFridaySlots)
-    val saturdaySlots: List<Slot> = parseSlots(FestivalDay.SATURDAY, rawSaturdaySlots)
+    val thursdaySlots: List<Slot> = parseSlots(FestivalDay.THURSDAY, rawThursdaySlots)
 
-    val allSlots: List<Slot> = fridaySlots + saturdaySlots
+    val allSlots: List<Slot> = thursdaySlots
 
-    /** Backwards-compatible alias for Friday slots; prefer [slotsFor]. */
-    val slots: List<Slot> = fridaySlots
+    /** Backwards-compatible alias for the event slots; prefer [slotsFor]. */
+    val slots: List<Slot> = thursdaySlots
 
     fun slotsFor(day: FestivalDay): List<Slot> = when (day) {
-        FestivalDay.FRIDAY -> fridaySlots
-        FestivalDay.SATURDAY -> saturdaySlots
+        FestivalDay.THURSDAY -> thursdaySlots
     }
 
     val knownIds: Set<String> = allSlots.map { it.id }.toSet()
 
-    val defaultFridayFavIds: Set<String> = fridaySlots
-        .filter { it.name in defaultFridayNames }
+    val defaultThursdayFavIds: Set<String> = thursdaySlots
+        .filter { it.name in defaultThursdayNames }
         .map { it.id }
         .toSet()
 
-    val defaultSaturdayFavIds: Set<String> = saturdaySlots
-        .filter { it.name in defaultSaturdayNames }
-        .map { it.id }
-        .toSet()
-
-    val defaultFavIds: Set<String> = defaultFridayFavIds + defaultSaturdayFavIds
+    val defaultFavIds: Set<String> = defaultThursdayFavIds
 
     fun defaultFavIdsFor(day: FestivalDay): Set<String> = when (day) {
-        FestivalDay.FRIDAY -> defaultFridayFavIds
-        FestivalDay.SATURDAY -> defaultSaturdayFavIds
+        FestivalDay.THURSDAY -> defaultThursdayFavIds
     }
 
     val leadTimeOptions: List<Int> = listOf(5, 10, 15, 30)
@@ -223,8 +164,7 @@ object DystopiaSchedule {
             set(2026, Calendar.DECEMBER, day.dayOfMonth, 0, 0, 0)
         }.timeInMillis
 
-    private val fridayOriginUtcMillis: Long = originUtcMillisFor(FestivalDay.FRIDAY)
-    private val saturdayOriginUtcMillis: Long = originUtcMillisFor(FestivalDay.SATURDAY)
+    private val thursdayOriginUtcMillis: Long = originUtcMillisFor(FestivalDay.THURSDAY)
 
     fun toEventMinutes(hhmm: String): Int {
         val parts = hhmm.split(":")
@@ -268,16 +208,9 @@ object DystopiaSchedule {
 
     fun timelineYDp(minutes: Int): Float = timelineYDp(minutes.toDouble())
 
-    /**
-     * Automatically selects Friday up until Saturday Dec 5 12:00 (Paris time),
-     * then switches to Saturday so the active night is shown by default.
-     */
-    fun defaultFestivalDay(): FestivalDay {
-        val satMin = currentParisEventMinutes(FestivalDay.SATURDAY)
-        return if (satMin >= 12 * 60.0) FestivalDay.SATURDAY else FestivalDay.FRIDAY
-    }
+    fun defaultFestivalDay(): FestivalDay = FestivalDay.THURSDAY
 
-    fun currentParisEventMinutes(day: FestivalDay = FestivalDay.FRIDAY): Double {
+    fun currentParisEventMinutes(day: FestivalDay = FestivalDay.THURSDAY): Double {
         val parisCal = Calendar.getInstance(TimeZone.getTimeZone("Europe/Paris"))
         val utcWallCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
             clear()
@@ -291,8 +224,7 @@ object DystopiaSchedule {
             )
         }
         val origin = when (day) {
-            FestivalDay.FRIDAY -> fridayOriginUtcMillis
-            FestivalDay.SATURDAY -> saturdayOriginUtcMillis
+            FestivalDay.THURSDAY -> thursdayOriginUtcMillis
         }
         return (utcWallCal.timeInMillis - origin) / 60_000.0
     }
@@ -306,7 +238,7 @@ object DystopiaSchedule {
     fun poolFor(
         scope: AlertScope,
         favIds: Set<String>,
-        day: FestivalDay = FestivalDay.FRIDAY,
+        day: FestivalDay = FestivalDay.THURSDAY,
     ): List<Slot> {
         val daySlots = slotsFor(day)
         return if (scope == AlertScope.FAV) daySlots.filter { it.id in favIds } else daySlots
@@ -316,7 +248,7 @@ object DystopiaSchedule {
         nowMin: Double,
         scope: AlertScope,
         favIds: Set<String>,
-        day: FestivalDay = FestivalDay.FRIDAY,
+        day: FestivalDay = FestivalDay.THURSDAY,
     ): Slot? =
         poolFor(scope, favIds, day)
             .filter { it.startMin > nowMin }
@@ -326,7 +258,7 @@ object DystopiaSchedule {
     fun buildSelectionItems(
         favIds: Set<String>,
         nowMin: Double,
-        day: FestivalDay = FestivalDay.FRIDAY,
+        day: FestivalDay = FestivalDay.THURSDAY,
     ): List<SelectionListItem> {
         val rows = slotsFor(day)
             .filter { it.id in favIds }

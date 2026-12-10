@@ -1,6 +1,6 @@
 {
-  "name": "Dystopia Live",
-  "description": "Timetable en direct pour Dystopia Saint-Étienne (Vendredi 4 décembre) avec suivi par salle, ma sélection, alertes avant chaque set et simulation d'heure.",
+  "name": "Timetable Live",
+  "description": "Timetable en direct pour le concert du jeudi 10 décembre (19:45 – 00:15) avec ma sélection, alertes avant chaque set et simulation d'heure.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

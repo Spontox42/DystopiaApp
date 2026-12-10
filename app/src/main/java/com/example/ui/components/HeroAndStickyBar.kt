@@ -122,11 +122,7 @@ fun HeroSection(
             textAlign = TextAlign.Center,
         )
 
-        val heroDateText = if (selectedDay == FestivalDay.SATURDAY) {
-            stringResource(R.string.hero_date_saturday)
-        } else {
-            stringResource(R.string.hero_date)
-        }
+        val heroDateText = stringResource(R.string.hero_date)
         Text(
             text = heroDateText.uppercase(),
             style = TextStyle(
@@ -239,7 +235,7 @@ fun StickyToolBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Segmented Tabs: Salles | Ma sélection | Plan (with live localization point)
+            // Segmented Tabs: Programme | Ma sélection
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
@@ -259,15 +255,6 @@ fun StickyToolBar(
                     selected = activeTab == ActiveTab.SELECTION,
                     onClick = { onSelectTab(ActiveTab.SELECTION) },
                     testTag = "tab_selection",
-                )
-                SegmentedMapTabButton(
-                    label = stringResource(R.string.tab_plan),
-                    selected = activeTab == ActiveTab.PLAN,
-                    hasLiveLocation = hasLiveLocation,
-                    isOnSiteLocation = isOnSiteLocation,
-                    pulseProgress = livePulseProgress,
-                    onClick = { onSelectTab(ActiveTab.PLAN) },
-                    testTag = "tab_plan",
                 )
             }
 
@@ -347,7 +334,7 @@ fun StickyToolBar(
                 }
             }
         }
-        if (activeTab != ActiveTab.PLAN) {
+        if (FestivalDay.entries.size > 1 && activeTab != ActiveTab.PLAN) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -365,22 +352,16 @@ fun StickyToolBar(
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    DayTogglePill(
-                        label = stringResource(R.string.day_friday_short),
-                        selected = selectedDay == FestivalDay.FRIDAY,
-                        isLive = liveDay == FestivalDay.FRIDAY,
-                        onClick = { onSelectDay(FestivalDay.FRIDAY) },
-                        testTag = "day_tab_friday",
-                        modifier = Modifier.weight(1f),
-                    )
-                    DayTogglePill(
-                        label = stringResource(R.string.day_saturday_short),
-                        selected = selectedDay == FestivalDay.SATURDAY,
-                        isLive = liveDay == FestivalDay.SATURDAY,
-                        onClick = { onSelectDay(FestivalDay.SATURDAY) },
-                        testTag = "day_tab_saturday",
-                        modifier = Modifier.weight(1f),
-                    )
+                    FestivalDay.entries.forEach { day ->
+                        DayTogglePill(
+                            label = day.shortLabel,
+                            selected = selectedDay == day,
+                            isLive = liveDay == day,
+                            onClick = { onSelectDay(day) },
+                            testTag = "day_tab_${day.key}",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
@@ -517,12 +498,10 @@ private fun SegmentedMapTabButton(
 @Composable
 fun StickyStageHeaders(
     phase: EventPhase,
-    onAirHard: Slot?,
-    onAirTechno: Slot?,
+    onAirMain: Slot?,
     modifier: Modifier = Modifier,
 ) {
-    val hardSubtitle = stageSubtitle(phase, onAirHard)
-    val technoSubtitle = stageSubtitle(phase, onAirTechno)
+    val mainSubtitle = stageSubtitle(phase, onAirMain)
 
     Column(
         modifier = modifier
@@ -538,13 +517,8 @@ fun StickyStageHeaders(
         ) {
             Spacer(modifier = Modifier.width(44.dp))
             StageHeaderCard(
-                title = stringResource(R.string.stage_hard),
-                subtitle = hardSubtitle,
-                modifier = Modifier.weight(1f),
-            )
-            StageHeaderCard(
-                title = stringResource(R.string.stage_techno),
-                subtitle = technoSubtitle,
+                title = stringResource(R.string.stage_main),
+                subtitle = mainSubtitle,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -556,6 +530,7 @@ fun StickyStageHeaders(
 private fun stageSubtitle(phase: EventPhase, onAir: Slot?): String = when {
     onAir != null -> stringResource(R.string.stage_on_air_format, onAir.name)
     phase == EventPhase.BEFORE -> stringResource(R.string.stage_starts_at)
+    phase == EventPhase.LIVE -> stringResource(R.string.stage_break)
     else -> stringResource(R.string.stage_ended)
 }
 

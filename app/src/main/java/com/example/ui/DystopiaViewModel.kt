@@ -41,8 +41,7 @@ data class DystopiaUiState(
     val isSimulated: Boolean = false,
     val favIds: Set<String> = DystopiaSchedule.defaultFavIds,
     val prefs: DystopiaPrefs = DystopiaPrefs(),
-    val onAirHard: Slot? = null,
-    val onAirTechno: Slot? = null,
+    val onAirMain: Slot? = null,
     val nextSlot: Slot? = null,
     val nextConcurrentCount: Int = 0,
     val selectionItems: List<SelectionListItem> = emptyList(),
@@ -51,8 +50,8 @@ data class DystopiaUiState(
     val settingsOpen: Boolean = false,
     val flashingSlotId: String? = null,
     val toastMessage: String? = null,
-    val simHour: Int = 21,
-    val simMinute: Int = 28,
+    val simHour: Int = 20,
+    val simMinute: Int = 45,
 )
 
 sealed interface DystopiaEvent {
@@ -75,8 +74,8 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     private var settingsOpen: Boolean = false
     private var flashingSlotId: String? = null
     private var toastMessage: String? = null
-    private var simHour: Int = 21
-    private var simMinute: Int = 28
+    private var simHour: Int = 20
+    private var simMinute: Int = 45
     private var pendingDeepLinkTab: ActiveTab? = null
     private var pendingDeepLinkDay: FestivalDay? = null
     private var initialLoadComplete: Boolean = false
@@ -139,11 +138,8 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     private fun computeState(nowMin: Double): DystopiaUiState {
         val phase = DystopiaSchedule.phaseFor(nowMin)
         val daySlots = DystopiaSchedule.slotsFor(selectedDay)
-        val onAirHard = daySlots.firstOrNull {
-            it.stage == Stage.HARD && nowMin >= it.startMin && nowMin < it.endMin
-        }
-        val onAirTechno = daySlots.firstOrNull {
-            it.stage == Stage.TECHNO && nowMin >= it.startMin && nowMin < it.endMin
+        val onAirMain = daySlots.firstOrNull {
+            it.stage == Stage.MAIN && nowMin >= it.startMin && nowMin < it.endMin
         }
         val pool = DystopiaSchedule.poolFor(prefs.scope, favIds, selectedDay)
         val next = DystopiaSchedule.nextSlot(nowMin, prefs.scope, favIds, selectedDay)
@@ -161,8 +157,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             isSimulated = simClock != null,
             favIds = favIds,
             prefs = prefs,
-            onAirHard = onAirHard,
-            onAirTechno = onAirTechno,
+            onAirMain = onAirMain,
             nextSlot = next,
             nextConcurrentCount = sameStartCount,
             selectionItems = DystopiaSchedule.buildSelectionItems(favIds, nowMin, selectedDay),
@@ -253,15 +248,16 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun openFromWidget(tab: ActiveTab?, day: FestivalDay?) {
+        val normalizedTab = if (tab == ActiveTab.PLAN) ActiveTab.SALLES else tab
         if (!initialLoadComplete) {
-            if (tab != null) pendingDeepLinkTab = tab
+            if (normalizedTab != null) pendingDeepLinkTab = normalizedTab
             if (day != null) pendingDeepLinkDay = day
         }
         if (day != null) {
             selectedDay = day
         }
-        if (tab != null) {
-            prefs = prefs.copy(activeTab = tab)
+        if (normalizedTab != null) {
+            prefs = prefs.copy(activeTab = normalizedTab)
             val snapshot = prefs
             viewModelScope.launch { repository.savePrefs(snapshot) }
         }
@@ -269,8 +265,9 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setActiveTab(tab: ActiveTab) {
-        if (prefs.activeTab == tab) return
-        prefs = prefs.copy(activeTab = tab)
+        val normalizedTab = if (tab == ActiveTab.PLAN) ActiveTab.SALLES else tab
+        if (prefs.activeTab == normalizedTab) return
+        prefs = prefs.copy(activeTab = normalizedTab)
         val snapshot = prefs
         viewModelScope.launch { repository.savePrefs(snapshot) }
         refresh(checkForAlerts = false)

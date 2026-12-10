@@ -202,7 +202,7 @@ fun DystopiaScreen(
                         ActiveTab.SALLES -> {
                             val clamped = state.nowMin.coerceIn(
                                 DystopiaSchedule.T0.toDouble(),
-                                DystopiaSchedule.T1.toDouble(),
+                                DystopiaSchedule.AXIS_END.toDouble(),
                             )
                             val yDp = DystopiaSchedule.timelineYDp(clamped)
                             val offsetPx = with(density) { (yDp - 140f).coerceAtLeast(0f).dp.roundToPx() }
@@ -330,8 +330,7 @@ fun DystopiaScreen(
                             if (uiState.prefs.activeTab == ActiveTab.SALLES) {
                                 StickyStageHeaders(
                                     phase = uiState.phase,
-                                    onAirHard = uiState.onAirHard,
-                                    onAirTechno = uiState.onAirTechno,
+                                    onAirMain = uiState.onAirMain,
                                 )
                             }
                         }

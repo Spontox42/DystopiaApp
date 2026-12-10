@@ -1,4 +1,4 @@
-const CACHE_NAME = "dystopia-live-pwa-v3";
+const CACHE_NAME = "timetable-live-pwa-v4";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

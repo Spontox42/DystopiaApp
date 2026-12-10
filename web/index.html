@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Dystopia Live — Saint-Étienne</title>
-<meta name="description" content="Timetable en direct, ma sélection, alertes avant chaque set et plan GPS interactif du Parc Expo Saint-Étienne pour Dystopia.">
+<title>Timetable Live — Jeudi 10 décembre</title>
+<meta name="description" content="Timetable en direct, ma sélection et alertes avant chaque set pour le concert du jeudi 10 décembre.">
 <meta name="theme-color" content="#07110A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Dystopia Live">
+<meta name="apple-mobile-web-app-title" content="Timetable Live">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
@@ -87,21 +87,21 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
 .ib .on{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--lime)}
 @media (max-width:359px){.clock{display:none}.tab{padding:7px 8px;font-size:12px}}
 
-.sg{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);column-gap:6px}
-.stagehead{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--bar-h) + 44px);z-index:15;background:var(--bg);padding-block:8px 6px;border-bottom:1px solid var(--line)}
+.sg{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:6px}
+.stagehead{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--bar-h));z-index:15;background:var(--bg);padding-block:8px 6px;border-bottom:1px solid var(--line)}
 .sh{background:var(--paper);color:var(--paper-ink);border-radius:12px;padding:6px 8px;text-align:center;min-width:0}
 .sh b{display:block;font-family:var(--display);font-weight:400;font-size:16px;letter-spacing:.03em;text-transform:uppercase;line-height:1.1}
 .sh span{display:block;font-size:11px;font-weight:500;color:var(--paper-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;min-height:15px}
 .hint{margin:10px 0 0;font-size:12px;color:var(--dim);text-align:center}
 
 .tl{position:relative;margin-top:8px}
-.cols{position:absolute;inset:0;display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);column-gap:6px}
+.cols{position:absolute;inset:0;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:6px}
 .col{position:relative;height:100%}
 .hl{position:absolute;left:44px;right:0;border-top:1px dashed var(--line)}
 .hr{position:absolute;left:0;width:38px;text-align:right;font-family:var(--display);font-size:15px;letter-spacing:.04em;line-height:1;transform:translateY(-50%)}
 .blk{position:absolute;left:0;right:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 6px;border:1px solid rgba(255,255,255,.14);border-radius:8px;color:#f7ffe9;text-align:center;cursor:pointer;overflow:hidden;min-width:0;background:var(--moss)}
-.blk .tm{font:700 10.5px var(--body);letter-spacing:.03em;font-variant-numeric:tabular-nums;opacity:.92}
-.blk .nm{font-family:var(--display);font-size:14.5px;line-height:1.05;text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
+.blk .tm{font:700 11.5px var(--body);letter-spacing:.03em;font-variant-numeric:tabular-nums;opacity:.92}
+.blk .nm{font-family:var(--display);font-size:17px;line-height:1.08;text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
 .blk .sb{font:500 9.5px var(--body);text-transform:uppercase;opacity:.85;letter-spacing:.03em}
 .blk .st{display:none;position:absolute;top:4px;left:4px;width:11px;height:11px;fill:var(--lime)}
 .blk.fav{background:var(--leaf)}
@@ -213,35 +213,30 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
 <body>
 
 <div class="wrap hero">
-  <h1 class="logo">DYSTOPIA</h1>
-  <p class="city">SAINT-ÉTIENNE</p>
-  <p class="when" id="hero-when">Vendredi 4 décembre</p>
+  <h1 class="logo">TIMETABLE</h1>
+  <p class="city">CONCERT LIVE</p>
+  <p class="when" id="hero-when">Jeudi 10 décembre</p>
   <div class="status" id="status"><i class="dot"></i><span id="status-t">Chargement…</span></div>
-  <p class="rules">Fin des entrées à 02:30 · arrêt du son à 04:00</p>
+  <p class="rules">19:45 – 00:15 · 4 artistes</p>
 </div>
 
 <div class="bar"><div class="wrap bar-in">
   <div class="tabs" role="tablist" aria-label="Affichage">
-    <button class="tab" role="tab" id="tab-salles" aria-selected="true">Salles</button>
+    <button class="tab" role="tab" id="tab-salles" aria-selected="true">Programme</button>
     <button class="tab" role="tab" id="tab-sel" aria-selected="false">Ma sélection</button>
-    <button class="tab" role="tab" id="tab-plan" aria-selected="false"><i class="tab-dot" id="plan-dot" aria-hidden="true"></i><span>Plan</span></button>
   </div>
   <div class="clock" aria-label="Heure à Paris"><span id="clock-t">--:--</span><small id="simtag" hidden>SIM</small></div>
   <button class="ib" id="open-set" aria-label="Alertes et réglages">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></svg>
     <i class="on" id="bell-dot"></i>
   </button>
-</div><div class="wrap daybar" id="daybar"><div class="dayseg" role="tablist" aria-label="Jour du festival">
-  <button class="daybtn" role="tab" id="day-fri" aria-selected="true"><i class="daydot" id="daydot-fri" hidden aria-hidden="true"></i><span>Ven 4 déc</span></button>
-  <button class="daybtn" role="tab" id="day-sat" aria-selected="false"><i class="daydot" id="daydot-sat" hidden aria-hidden="true"></i><span>Sam 5 déc</span></button>
-</div></div></div>
+</div></div>
 
 <main class="wrap">
-  <section id="v-salles" aria-label="Timetable par salle">
+  <section id="v-salles" aria-label="Timetable du concert">
     <div class="stagehead sg">
       <div></div>
-      <div class="sh"><b>Hard Music Stage</b><span id="oa-hard"></span></div>
-      <div class="sh"><b>Techno Stage</b><span id="oa-techno"></span></div>
+      <div class="sh"><b>Scène principale</b><span id="oa-main"></span></div>
     </div>
     <p class="hint">Touchez un artiste pour l'ajouter ou le retirer de votre sélection.</p>
     <div class="tl" id="tl">
@@ -253,44 +248,12 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
     <ol class="list" id="list"></ol>
   </section>
 
-  <section id="v-plan" aria-label="Plan du festival" hidden>
-    <div class="plan-wrap">
-      <div class="loc-card" id="loc-card">
-        <svg class="loc-pin" id="loc-pin" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5a2.5 2.5 0 0 1 0 5z"/></svg>
-        <i class="loc-dot" id="loc-dot" hidden aria-hidden="true"></i>
-        <div class="loc-card-txt">
-          <div class="loc-card-h">Parc Expo · Saint-Étienne</div>
-          <div class="loc-card-s" id="loc-status">Activez la localisation pour voir votre position en direct sur le plan.</div>
-        </div>
-        <button class="loc-btn" id="loc-enable" type="button">Localiser</button>
-      </div>
-
-      <div class="map-box" id="map-box">
-        <div class="map-stage" id="map-stage">
-          <img class="map-img" src="./assets/festival_map.jpg" alt="Plan du festival Dystopia au Parc des Expositions de Saint-Étienne" draggable="false">
-          <div class="map-marker" id="map-marker" hidden>
-            <div class="map-acc" id="map-acc"></div>
-            <div class="map-pulse"></div>
-            <div class="map-core"></div>
-          </div>
-        </div>
-        <button class="map-ctrl map-reset" id="map-reset" type="button" hidden aria-label="Réinitialiser le zoom" title="Réinitialiser le zoom">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2m8-16h2a2 2 0 0 1 2 2v2m-4 14h2a2 2 0 0 0 2-2v-2"/><circle cx="12" cy="12" r="2.5"/></svg>
-        </button>
-        <button class="map-ctrl map-center" id="map-center" type="button" hidden aria-label="Recentrer sur ma position" title="Recentrer sur ma position">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>
-        </button>
-      </div>
-      <p class="hint">Pincez ou utilisez la molette pour zoomer · double-tap pour réinitialiser</p>
-    </div>
-  </section>
-
-  <p class="foot">Horaires de l'affiche officielle, heure de Paris.</p>
+  <p class="foot">Horaires du concert, heure de Paris.</p>
 </main>
 
 <div class="nextbar"><div class="wrap nb-in">
   <div class="nb-txt">
-    <button class="nb-k" id="nb-k" aria-label="Changer : prochain artiste de ma sélection ou de toutes les salles">Prochain</button>
+    <button class="nb-k" id="nb-k" aria-label="Changer : prochain artiste de ma sélection ou du programme">Prochain</button>
     <div class="nb-name" id="nb-name">…</div>
     <div class="nb-meta" id="nb-meta"></div>
   </div>
@@ -317,7 +280,7 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
     <button class="btn pri full" id="pwa-install" hidden>Installer l'application (PWA)</button>
     <label class="chk"><input type="checkbox" id="s-alerts"><span>Prévenir avant chaque set</span></label>
     <div class="field"><span class="lbl">Artistes concernés</span>
-      <div class="seg"><button class="btn" id="sc-fav" aria-pressed="true">Ma sélection</button><button class="btn" id="sc-all" aria-pressed="false">Toutes les salles</button></div></div>
+      <div class="seg"><button class="btn" id="sc-fav" aria-pressed="true">Ma sélection</button><button class="btn" id="sc-all" aria-pressed="false">Tout le programme</button></div></div>
     <div class="field"><label class="lbl" for="s-lead">Prévenir</label>
       <select id="s-lead"><option value="5">5 min avant</option><option value="10">10 min avant</option><option value="15">15 min avant</option><option value="30">30 min avant</option></select></div>
     <div class="field"><span class="lbl">Notifications du téléphone</span>
@@ -326,7 +289,7 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
     <button class="btn full" id="s-test">Tester l'alerte</button>
     <p class="note">L'alerte s'affiche dans la page et fait vibrer le téléphone. Les notifications du téléphone n'arrivent que si cette page reste ouverte.</p>
     <details><summary>Simuler l'heure</summary>
-      <div class="simrow"><input type="time" id="s-sim" value="21:28" aria-label="Heure simulée"><button class="btn" id="sim-go">Appliquer</button><button class="btn" id="sim-off">Heure réelle</button></div>
+      <div class="simrow"><input type="time" id="s-sim" value="20:45" aria-label="Heure simulée"><button class="btn" id="sim-go">Appliquer</button><button class="btn" id="sim-off">Heure réelle</button></div>
     </details>
     <button class="btn full" id="s-reset">Rétablir ma sélection de départ</button>
   </div>
@@ -338,60 +301,21 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const T0=18*60, OPEN=18*60+15, T1=28*60, PPM=1.7, PAD=10;
-const STAGES={hard:"Hard Music Stage",techno:"Techno Stage"};
+const T0=19*60, OPEN=19*60+45, T1=24*60+15, AXIS_END=25*60, PPM=2.1, PAD=10;
+const STAGES={main:"Scène principale"};
 const DAYS={
-  fri:{key:"fri",title:"Vendredi 4 décembre",short:"Ven 4 déc",origin:Date.UTC(2026,11,4)},
-  sat:{key:"sat",title:"Samedi 5 décembre",short:"Sam 5 déc",origin:Date.UTC(2026,11,5)}
+  thu:{key:"thu",title:"Jeudi 10 décembre",short:"Jeu 10 déc",origin:Date.UTC(2026,11,10)}
 };
 const RAW_BY_DAY={
-  fri:[
-   ["hard","18:15","19:00","Chaos Project"],
-   ["hard","19:00","19:45","The Masochist"],
-   ["hard","19:45","20:30","Catscan vs Negative A"],
-   ["hard","20:30","21:30","DJ The Prophet"],
-   ["hard","21:30","22:15","Korsakoff vs Predator"],
-   ["hard","22:15","23:15","Dr. Peacock"],
-   ["hard","23:15","00:00","Slaughterhouse","by N-Vitral & Deadly Guns"],
-   ["hard","00:00","00:45","Partyraiser vs Spitnoise"],
-   ["hard","00:45","01:30","Mind Compressor vs The Dope Doctor"],
-   ["hard","01:30","02:15","99PRBLMZ"],
-   ["hard","02:15","02:45","Dr.Z"],
-   ["hard","02:45","03:15","MBK vs Chaotic Hostility"],
-   ["hard","03:15","04:00","Unicorn On K"],
-   ["techno","18:15","19:30","Uphoria"],
-   ["techno","19:30","21:00","Teksa"],
-   ["techno","21:00","22:00","Billx"],
-   ["techno","22:00","23:30","6EJOU"],
-   ["techno","23:30","01:00","Lesssss"],
-   ["techno","01:00","02:30","Karah"],
-   ["techno","02:30","04:00","Todiefor"]
-  ],
-  sat:[
-   ["hard","18:15","19:00","Zelecter"],
-   ["hard","19:00","20:00","Max Enforcer"],
-   ["hard","20:00","21:00","Sound Rush"],
-   ["hard","21:00","22:00","D-Block & S-te-Fan"],
-   ["hard","22:00","23:15","Vertile Live","Everything Changes"],
-   ["hard","23:15","00:00","The Saints"],
-   ["hard","00:00","00:30","Deluzion"],
-   ["hard","00:30","01:00","Omnya","Carnage Frozen Veins"],
-   ["hard","01:00","01:45","Chapter V vs Faceless"],
-   ["hard","01:45","02:30","Sickmode & Krowdexx","presents Noisemakers"],
-   ["hard","02:30","03:15","Fraw pres. Super Nova","Live"],
-   ["hard","03:15","04:00","Lekkerfaces"],
-   ["techno","18:15","19:15","EVN"],
-   ["techno","19:15","20:30","Dikke Baap"],
-   ["techno","20:30","22:00","CLTX"],
-   ["techno","22:00","23:30","Marie Vaunt"],
-   ["techno","23:30","01:00","Azyr"],
-   ["techno","01:00","02:30","Creeds"],
-   ["techno","02:30","04:00","Poltergst"]
+  thu:[
+   ["main","19:45","20:15","Tracy De Sa"],
+   ["main","20:30","21:15","Felhur & Andro"],
+   ["main","21:30","22:15","Al'Tarba"],
+   ["main","22:45","00:15","Neg'Marrons"]
   ]
 };
 const DEFAULT_NAMES_BY_DAY={
-  fri:["Teksa","DJ The Prophet","Billx","Korsakoff vs Predator","Dr. Peacock","Slaughterhouse","Partyraiser vs Spitnoise","Mind Compressor vs The Dope Doctor","Todiefor"],
-  sat:["Sound Rush","Creeds","Lekkerfaces"]
+  thu:["Tracy De Sa","Felhur & Andro","Al'Tarba","Neg'Marrons"]
 };
 
 const toMin=t=>{const p=t.split(":");const v=+p[0]*60+ +p[1];return v<720?v+1440:v};
@@ -401,30 +325,24 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const y=t=>PAD+(t-T0)*PPM;
 const SLOTS_BY_DAY={};
 Object.keys(RAW_BY_DAY).forEach(dk=>{
-  const pfx=dk==="fri"?"":dk+"-";
+  const pfx=dk+"-";
   SLOTS_BY_DAY[dk]=RAW_BY_DAY[dk].map(r=>({id:pfx+r[0]+"-"+r[1].replace(":",""),day:dk,stage:r[0],start:toMin(r[1]),end:toMin(r[2]),name:r[3],sub:r[4]||""}));
 });
-const ALL_SLOTS=SLOTS_BY_DAY.fri.concat(SLOTS_BY_DAY.sat);
-const DEFAULT_FRI_IDS=SLOTS_BY_DAY.fri.filter(s=>DEFAULT_NAMES_BY_DAY.fri.indexOf(s.name)>-1).map(s=>s.id);
-const DEFAULT_SAT_IDS=SLOTS_BY_DAY.sat.filter(s=>DEFAULT_NAMES_BY_DAY.sat.indexOf(s.name)>-1).map(s=>s.id);
-const DEFAULT_IDS=DEFAULT_FRI_IDS.concat(DEFAULT_SAT_IDS);
+const ALL_SLOTS=SLOTS_BY_DAY.thu;
+const DEFAULT_IDS=SLOTS_BY_DAY.thu.filter(s=>DEFAULT_NAMES_BY_DAY.thu.indexOf(s.name)>-1).map(s=>s.id);
 const known=id=>ALL_SLOTS.some(s=>s.id===id);
 
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const stored=load("dys-favs-v1",null);
-const satInit=load("dys-sat-init-v1",false);
+const thuInit=load("dys-thu-init-v1",false);
 let initialFavList;
-if(Array.isArray(stored)){
+if(Array.isArray(stored)&&thuInit){
   initialFavList=stored.filter(known);
-  if(!satInit){
-    DEFAULT_SAT_IDS.forEach(id=>{if(initialFavList.indexOf(id)<0)initialFavList.push(id)});
-    save("dys-favs-v1",initialFavList);
-    save("dys-sat-init-v1",true);
-  }
 }else{
   initialFavList=DEFAULT_IDS.slice();
-  save("dys-sat-init-v1",true);
+  save("dys-favs-v1",initialFavList);
+  save("dys-thu-init-v1",true);
 }
 const favs=new Set(initialFavList);
 const prefs=Object.assign({alerts:true,scope:"fav",lead:10,view:"salles",wake:false},load("dys-prefs-v1",{}));
@@ -440,7 +358,7 @@ function realNowFor(dk){
   else{Y=d.getFullYear();M=d.getMonth()+1;D=d.getDate();h=d.getHours();m=d.getMinutes();s=d.getSeconds()}
   return (Date.UTC(Y,M-1,D,h,m,s)-DAYS[dk].origin)/60000;
 }
-let currentDay=realNowFor("sat")>=12*60?"sat":"fri";
+let currentDay="thu";
 const daySlots=()=>SLOTS_BY_DAY[currentDay];
 const now=()=>sim?sim.base+(Date.now()-sim.at)/60000:realNowFor(currentDay);
 
@@ -460,10 +378,10 @@ function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout
 /* timeline */
 let blocks=[];
 function buildTimeline(){
-  const tl=$("tl");tl.style.height=(y(T1)+16)+"px";
+  const tl=$("tl");tl.style.height=(y(AXIS_END)+16)+"px";
   if(!tl.dataset.axes){
     let ax="";
-    for(let h=18;h<=28;h++){const yy=y(h*60);ax+='<div class="hl" style="top:'+yy+'px"></div><div class="hr" style="top:'+yy+'px">'+(h%24)+'H</div>'}
+    for(let h=19;h<=25;h++){const yy=y(h*60);ax+='<div class="hl" style="top:'+yy+'px"></div><div class="hr" style="top:'+yy+'px">'+(h%24)+'H</div>'}
     const frag=document.createElement("div");frag.innerHTML=ax;
     while(frag.firstChild)tl.insertBefore(frag.firstChild,$("nowl"));
     tl.dataset.axes="1";
@@ -472,13 +390,13 @@ function buildTimeline(){
   blocks=[];
   const cols=document.createElement("div");cols.className="cols";
   cols.appendChild(document.createElement("div"));
-  ["hard","techno"].forEach(st=>{
+  ["main"].forEach(st=>{
     const col=document.createElement("div");col.className="col";
     daySlots().filter(s=>s.stage===st).forEach(s=>{
       const b=document.createElement("button");b.type="button";b.className="blk off";
       b.style.top=(y(s.start)+1)+"px";b.style.height=((s.end-s.start)*PPM-2)+"px";
       const dur=s.end-s.start;
-      b.innerHTML='<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7-6.3-3.6-6.3 3.6 1.5-7L2 9.3l7-.8z"/></svg><span class="tm">'+fmt(s.start)+' – '+fmt(s.end)+'</span><span class="nm">'+esc(s.name)+'</span>'+(s.sub&&dur>=45?'<span class="sb">'+esc(s.sub)+'</span>':"");
+      b.innerHTML='<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7-6.3-3.6-6.3 3.6 1.5-7L2 9.3l7-.8z"/></svg><span class="tm">'+fmt(s.start)+' – '+fmt(s.end)+' · '+dur+'\'</span><span class="nm">'+esc(s.name)+'</span>'+(s.sub&&dur>=45?'<span class="sb">'+esc(s.sub)+'</span>':"");
       b.setAttribute("aria-label",s.name+", "+fmt(s.start)+" à "+fmt(s.end)+", "+STAGES[s.stage]);
       b.addEventListener("click",()=>toggleFav(s.id));
       col.appendChild(b);blocks.push({el:b,s});
@@ -488,25 +406,12 @@ function buildTimeline(){
   tl.insertBefore(cols,$("nowl"));
 }
 
-function setDay(dk){
-  const valid=dk==="sat"?"sat":"fri";
-  if(currentDay===valid)return;
-  currentDay=valid;
-  $("hero-when").textContent=DAYS[currentDay].title;
-  $("day-fri").setAttribute("aria-selected",currentDay==="fri");
-  $("day-sat").setAttribute("aria-selected",currentDay==="sat");
-  buildTimeline();
-  update(true);
-  const n=now();
-  if(n>=OPEN&&n<T1&&prefs.view!=="plan")requestAnimationFrame(()=>scrollToNow(false));
-}
-
 function toggleFav(id){
   const s=ALL_SLOTS.find(x=>x.id===id);
   if(favs.has(id)){favs.delete(id);toast("Retiré de votre sélection : "+s.name)}
   else{favs.add(id);toast("Ajouté à votre sélection : "+s.name)}
   save("dys-favs-v1",Array.from(favs));
-  save("dys-sat-init-v1",true);
+  save("dys-thu-init-v1",true);
   update(true);
 }
 
@@ -517,7 +422,7 @@ function renderList(n,force){
   if(!force&&key===listKey)return;listKey=key;
   const ol=$("list");ol.innerHTML="";
   const rows=daySlots().filter(s=>favs.has(s.id)).sort((a,b)=>a.start-b.start||(a.stage<b.stage?-1:1));
-  if(!rows.length){ol.innerHTML='<li class="empty">Votre sélection est vide. Touchez des artistes dans l\'onglet Salles pour les ajouter.</li>';return}
+  if(!rows.length){ol.innerHTML='<li class="empty">Votre sélection est vide. Touchez des artistes dans l\'onglet Programme pour les ajouter.</li>';return}
   const items=[];let cur=null;
   rows.forEach(s=>{if(cur!==null&&s.start>cur)items.push({gap:true,start:cur,end:s.start});items.push({s});cur=cur===null?s.end:Math.max(cur,s.end)});
   const liveOn=n>=OPEN&&n<T1;
@@ -545,218 +450,6 @@ function renderList(n,force){
   });
   if(!markerDone){const m=document.createElement("li");m.className="marker";m.textContent="Maintenant · "+fmt(n);ol.appendChild(m)}
 }
-
-/* Parc Expo Saint-Étienne Map & Live Geolocation */
-const VENUE={
-  lat:45.44965, lon:4.39540,
-  cx:0.505, cy:0.395,
-  mW:250, mH:250*(1350/1080),
-  az:-18*Math.PI/180,
-  minX:0.056, maxX:0.942, minY:0.193, maxY:0.530,
-  onSiteM:240
-};
-function haversineM(lat1,lon1,lat2,lon2){
-  const R=6371000,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
-  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-  return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
-}
-function detectZone(x,y){
-  if(x>=0.32&&x<=0.43&&y>=0.19&&y<=0.32)return "Poste de secours";
-  if(x<0.39&&y>=0.36&&y<=0.53)return "Hard Music Stage";
-  if(x>=0.59&&x<=0.81&&y>=0.25&&y<=0.42)return "Techno Stage";
-  if(x>=0.875&&y>=0.45&&y<=0.53)return "Toilettes extérieures";
-  if(x>=0.59&&x<=0.88&&y>0.42)return "Casiers · Stands";
-  if(x>=0.42&&x<=0.60&&y>=0.44)return "Entrée Festival · Accueil";
-  if(x>=0.42&&x<=0.60&&y>=0.26&&y<=0.44)return "Zone Chill · Food Trucks";
-  const dH=Math.hypot(x-0.20,y-0.44),dT=Math.hypot(x-0.70,y-0.35),dC=Math.hypot(x-0.51,y-0.37);
-  if(dH<=dT&&dH<=dC)return "Hard Music Stage";
-  if(dT<=dH&&dT<=dC)return "Techno Stage";
-  return "Zone Chill · Food Trucks";
-}
-function projectLocation(coords){
-  const lat=coords.latitude,lon=coords.longitude,acc=coords.accuracy>0?coords.accuracy:12;
-  const mLat=111132, mLon=111320*Math.cos(VENUE.lat*Math.PI/180);
-  const east=(lon-VENUE.lon)*mLon, north=(lat-VENUE.lat)*mLat;
-  const dist=haversineM(VENUE.lat,VENUE.lon,lat,lon);
-  const cosA=Math.cos(VENUE.az), sinA=Math.sin(VENUE.az);
-  const right=east*cosA-north*sinA, up=east*sinA+north*cosA;
-  const rawX=VENUE.cx+right/VENUE.mW, rawY=VENUE.cy-up/VENUE.mH;
-  const x=Math.max(VENUE.minX,Math.min(VENUE.maxX,rawX));
-  const y=Math.max(VENUE.minY,Math.min(VENUE.maxY,rawY));
-  const onSite=dist<=VENUE.onSiteM;
-  return {x,y,acc,dist,onSite,accFrac:Math.max(0.015,Math.min(0.12,acc/VENUE.mW)),zone:onSite?detectZone(x,y):"Parc Expo Saint-Étienne"};
-}
-
-let geoWatch=null, lastProj=null, geoDenied=false;
-let mapScale=1, mapTx=0, mapTy=0;
-function applyMapTransform(){
-  const box=$("map-box"), st=$("map-stage");
-  const w=box.clientWidth||1, h=box.clientHeight||1;
-  const maxX=((mapScale-1)*w)/2, maxY=((mapScale-1)*h)/2;
-  mapTx=Math.max(-maxX,Math.min(maxX,mapTx));
-  mapTy=Math.max(-maxY,Math.min(maxY,mapTy));
-  st.style.transform="translate("+mapTx.toFixed(1)+"px,"+mapTy.toFixed(1)+"px) scale("+mapScale.toFixed(3)+")";
-  box.classList.toggle("zoomed",mapScale>1.02);
-  $("map-reset").hidden=mapScale<=1.05;
-  if(lastProj){
-    const inv=Math.max(0.45,Math.min(1,1/mapScale));
-    $("map-marker").style.transform="scale("+inv.toFixed(3)+")";
-    const accPx=lastProj.accFrac*w*2;
-    $("map-acc").style.width=accPx.toFixed(1)+"px";
-    $("map-acc").style.height=accPx.toFixed(1)+"px";
-    $("map-acc").hidden=!lastProj.onSite;
-  }
-}
-function recenterMap(){
-  if(!lastProj)return;
-  const box=$("map-box"), w=box.clientWidth||1, h=box.clientHeight||1;
-  mapScale=2.4;
-  mapTx=(0.5-lastProj.x)*w*mapScale;
-  mapTy=(0.5-lastProj.y)*h*mapScale;
-  applyMapTransform();
-}
-function renderLocationUI(){
-  const pin=$("loc-pin"), dot=$("loc-dot"), st=$("loc-status"), btn=$("loc-enable");
-  const mk=$("map-marker"), ctr=$("map-center"), pdot=$("plan-dot");
-  if(lastProj){
-    pin.hidden=true; dot.hidden=false; btn.hidden=true;
-    dot.classList.toggle("onsite",lastProj.onSite);
-    pdot.classList.toggle("lime",!lastProj.onSite);
-    if(lastProj.onSite){
-      st.textContent="En direct · "+lastProj.zone+" (±"+Math.max(1,Math.round(lastProj.acc))+" m)";
-    }else if(lastProj.dist<1000){
-      st.textContent="À "+Math.round(lastProj.dist)+" m du Parc Expo Saint-Étienne";
-    }else{
-      st.textContent="À "+(lastProj.dist/1000).toFixed(1).replace(".",",")+" km du Parc Expo Saint-Étienne";
-    }
-    mk.hidden=false;
-    mk.classList.toggle("offsite",!lastProj.onSite);
-    mk.style.left=(lastProj.x*100).toFixed(2)+"%";
-    mk.style.top=(lastProj.y*100).toFixed(2)+"%";
-    ctr.hidden=false;
-    ctr.classList.toggle("onsite",lastProj.onSite);
-    applyMapTransform();
-  }else if(geoWatch!==null){
-    pin.hidden=true; dot.hidden=false; dot.classList.remove("onsite"); btn.hidden=true;
-    st.textContent="Recherche du signal GPS…";
-    mk.hidden=true; ctr.hidden=true;
-  }else{
-    pin.hidden=false; dot.hidden=true; btn.hidden=false;
-    st.textContent=geoDenied?"Localisation refusée dans les réglages du navigateur.":"Activez la localisation pour voir votre position en direct sur le plan.";
-    mk.hidden=true; ctr.hidden=true;
-  }
-}
-function startGeo(){
-  if(!("geolocation" in navigator)){
-    $("loc-status").textContent="Géolocalisation indisponible sur ce navigateur.";
-    $("loc-enable").hidden=true;
-    return;
-  }
-  if(geoWatch!==null)return;
-  geoDenied=false;
-  geoWatch=navigator.geolocation.watchPosition(
-    pos=>{lastProj=projectLocation(pos.coords);renderLocationUI()},
-    err=>{
-      if(err&&err.code===1){geoDenied=true;stopGeo()}
-      renderLocationUI();
-    },
-    {enableHighAccuracy:true,maximumAge:3000,timeout:15000}
-  );
-  renderLocationUI();
-}
-function stopGeo(){
-  if(geoWatch!==null){navigator.geolocation.clearWatch(geoWatch);geoWatch=null}
-}
-
-/* Map zoom & pan gestures (touch pinch + drag + wheel + double tap) */
-(function initMapGestures(){
-  const box=$("map-box");
-  let dragging=false, sx=0, sy=0, btx=0, bty=0;
-  let pinchDist=0, pinchScale=1, lastTap=0;
-  box.addEventListener("wheel",e=>{
-    e.preventDefault();
-    const factor=e.deltaY<0?1.18:0.85;
-    const old=mapScale;
-    mapScale=Math.max(1,Math.min(4,old*factor));
-    if(mapScale<=1.01){mapScale=1;mapTx=0;mapTy=0}
-    else{
-      const rect=box.getBoundingClientRect();
-      const cx=e.clientX-rect.left-rect.width/2, cy=e.clientY-rect.top-rect.height/2;
-      const ratio=mapScale/old;
-      mapTx=mapTx*ratio-cx*(ratio-1);
-      mapTy=mapTy*ratio-cy*(ratio-1);
-    }
-    applyMapTransform();
-  },{passive:false});
-
-  box.addEventListener("dblclick",e=>{
-    if(mapScale>1.15){mapScale=1;mapTx=0;mapTy=0}
-    else{
-      const rect=box.getBoundingClientRect();
-      const cx=e.clientX-rect.left-rect.width/2, cy=e.clientY-rect.top-rect.height/2;
-      mapScale=2.3;mapTx=-cx*mapScale;mapTy=-cy*mapScale;
-    }
-    applyMapTransform();
-  });
-
-  box.addEventListener("mousedown",e=>{
-    if(mapScale<=1.02)return;
-    dragging=true;sx=e.clientX;sy=e.clientY;btx=mapTx;bty=mapTy;
-  });
-  window.addEventListener("mousemove",e=>{
-    if(!dragging)return;
-    mapTx=btx+(e.clientX-sx);mapTy=bty+(e.clientY-sy);
-    applyMapTransform();
-  });
-  window.addEventListener("mouseup",()=>{dragging=false});
-
-  box.addEventListener("touchstart",e=>{
-    if(e.touches.length===2){
-      const t0=e.touches[0],t1=e.touches[1];
-      pinchDist=Math.hypot(t1.clientX-t0.clientX,t1.clientY-t0.clientY);
-      pinchScale=mapScale;
-      dragging=false;
-    }else if(e.touches.length===1){
-      const nowMs=Date.now();
-      if(nowMs-lastTap<280){
-        const t=e.touches[0],rect=box.getBoundingClientRect();
-        if(mapScale>1.15){mapScale=1;mapTx=0;mapTy=0}
-        else{
-          const cx=t.clientX-rect.left-rect.width/2, cy=t.clientY-rect.top-rect.height/2;
-          mapScale=2.3;mapTx=-cx*mapScale;mapTy=-cy*mapScale;
-        }
-        applyMapTransform();
-        lastTap=0;
-        return;
-      }
-      lastTap=nowMs;
-      if(mapScale>1.02){
-        dragging=true;sx=e.touches[0].clientX;sy=e.touches[0].clientY;btx=mapTx;bty=mapTy;
-      }
-    }
-  },{passive:true});
-
-  box.addEventListener("touchmove",e=>{
-    if(e.touches.length===2&&pinchDist>0){
-      e.preventDefault();
-      const t0=e.touches[0],t1=e.touches[1];
-      const d=Math.hypot(t1.clientX-t0.clientX,t1.clientY-t0.clientY);
-      mapScale=Math.max(1,Math.min(4,pinchScale*(d/pinchDist)));
-      if(mapScale<=1.01){mapScale=1;mapTx=0;mapTy=0}
-      applyMapTransform();
-    }else if(e.touches.length===1&&dragging&&mapScale>1.02){
-      e.preventDefault();
-      mapTx=btx+(e.touches[0].clientX-sx);
-      mapTy=bty+(e.touches[0].clientY-sy);
-      applyMapTransform();
-    }
-  },{passive:false});
-
-  box.addEventListener("touchend",()=>{dragging=false;pinchDist=0});
-  $("map-reset").addEventListener("click",()=>{mapScale=1;mapTx=0;mapTy=0;applyMapTransform()});
-  $("map-center").addEventListener("click",recenterMap);
-  $("loc-enable").addEventListener("click",startGeo);
-})();
 
 /* alerts */
 const queue=[];let shown=null;
@@ -789,31 +482,21 @@ function checkAlerts(n){
 
 /* views and scrolling */
 function setView(v){
-  const valid=(v==="sel"||v==="plan")?v:"salles";
+  const valid=v==="sel"?"sel":"salles";
   prefs.view=valid;save("dys-prefs-v1",prefs);
   $("v-salles").hidden=valid!=="salles";
   $("v-sel").hidden=valid!=="sel";
-  $("v-plan").hidden=valid!=="plan";
-  $("daybar").hidden=valid==="plan";
   $("tab-salles").setAttribute("aria-selected",valid==="salles");
   $("tab-sel").setAttribute("aria-selected",valid==="sel");
-  $("tab-plan").setAttribute("aria-selected",valid==="plan");
-  if(valid==="plan"){
-    if(!geoDenied&&geoWatch===null)startGeo();
-    requestAnimationFrame(applyMapTransform);
-  }
 }
 function scrollToNow(smooth){
   const n=now(),beh=smooth&&!reduce?"smooth":"auto";let top;
   if(prefs.view==="salles"){
     const base=$("tl").getBoundingClientRect().top+window.scrollY;
-    top=base+y(Math.min(Math.max(n,T0),T1))-window.innerHeight*0.38;
-  }else if(prefs.view==="sel"){
+    top=base+y(Math.min(Math.max(n,T0),AXIS_END))-window.innerHeight*0.38;
+  }else{
     const m=document.querySelector("#list .marker, #list .gnow");
     top=m?m.getBoundingClientRect().top+window.scrollY-window.innerHeight*0.38:0;
-  }else{
-    const base=$("v-plan").getBoundingClientRect().top+window.scrollY-60;
-    top=Math.max(0,base);
   }
   window.scrollTo({top:Math.max(0,top),behavior:beh});
 }
@@ -829,17 +512,11 @@ function update(force){
   const n=now();
   const phase=n<OPEN?"before":n>=T1?"after":"live";
   $("hero-when").textContent=DAYS[currentDay].title;
-  $("day-fri").setAttribute("aria-selected",currentDay==="fri");
-  $("day-sat").setAttribute("aria-selected",currentDay==="sat");
-  const friLive=sim?(currentDay==="fri"&&phase==="live"):(realNowFor("fri")>=OPEN&&realNowFor("fri")<T1);
-  const satLive=sim?(currentDay==="sat"&&phase==="live"):(realNowFor("sat")>=OPEN&&realNowFor("sat")<T1);
-  $("daydot-fri").hidden=!friLive;
-  $("daydot-sat").hidden=!satLive;
   $("clock-t").textContent=fmt(n);$("simtag").hidden=!sim;
   $("status").classList.toggle("live",phase==="live");
-  $("status-t").textContent=phase==="before"?"Ouverture à 18:15 · "+until(OPEN-n):phase==="live"?"En direct · "+fmt(n):"Soirée terminée";
+  $("status-t").textContent=phase==="before"?"Début à 19:45 · "+until(OPEN-n):phase==="live"?"En direct · "+fmt(n):"Soirée terminée";
 
-  const nl=$("nowl"),inside=n>=T0&&n<=T1;nl.hidden=!inside;
+  const nl=$("nowl"),inside=n>=T0&&n<=AXIS_END;nl.hidden=!inside;
   if(inside){nl.style.top=y(n)+"px";$("nowl-t").textContent=fmt(n)}
 
   blocks.forEach(({el,s})=>{
@@ -849,20 +526,20 @@ function update(force){
     el.setAttribute("aria-pressed",fav);
     if(live)el.style.setProperty("--p",((n-s.start)/(s.end-s.start)).toFixed(3));
   });
-  ["hard","techno"].forEach(st=>{
+  ["main"].forEach(st=>{
     const cur=daySlots().find(s=>s.stage===st&&n>=s.start&&n<s.end);
-    $("oa-"+st).textContent=cur?"En cours : "+cur.name:phase==="before"?"Début à 18:15":"Terminé";
+    $("oa-"+st).textContent=cur?"En cours : "+cur.name:phase==="before"?"Début à 19:45":phase==="live"?"Pause entre deux sets":"Terminé";
   });
 
   const nx=nextSlot(n);
-  $("nb-k").textContent="Prochain · "+(prefs.scope==="fav"?"ma sélection":"toutes les salles");
+  $("nb-k").textContent="Prochain · "+(prefs.scope==="fav"?"ma sélection":"programme");
   if(nx){
     const same=pool().filter(s=>s.start===nx.start&&s!==nx).length;
     $("nb-name").textContent=nx.name;
     $("nb-meta").textContent=fmt(nx.start)+" · "+STAGES[nx.stage]+" · "+until(nx.start-n)+(same?" · +"+same+" autre"+(same>1?"s":""):"");
   }else{
     $("nb-name").textContent=phase==="after"?"Soirée terminée":"Plus d'artiste à venir";
-    $("nb-meta").textContent=phase==="after"?"Merci d'avoir fait la fête":"Arrêt du son à 04:00";
+    $("nb-meta").textContent=phase==="after"?"Merci d'avoir fait la fête":"Fin de soirée à 00:15";
   }
 
   if(shown)$("a-cd").textContent=until(shown.start-n);
@@ -906,7 +583,7 @@ $("pwa-install").addEventListener("click",()=>{
 });
 window.addEventListener("appinstalled",()=>{
   deferredInstall=null;$("pwa-install").hidden=true;
-  toast("Dystopia Live installé");
+  toast("Timetable Live installé");
 });
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{
@@ -914,20 +591,10 @@ if("serviceWorker" in navigator){
   });
 }
 
-/* If location permission already granted, start live tracking immediately */
-if(navigator.permissions&&navigator.permissions.query){
-  navigator.permissions.query({name:"geolocation"}).then(res=>{
-    if(res.state==="granted")startGeo();
-  }).catch(()=>{});
-}
-
 $("tab-salles").addEventListener("click",()=>setView("salles"));
 $("tab-sel").addEventListener("click",()=>{setView("sel");update(true)});
-$("tab-plan").addEventListener("click",()=>setView("plan"));
-$("day-fri").addEventListener("click",()=>setDay("fri"));
-$("day-sat").addEventListener("click",()=>setDay("sat"));
 $("nowbtn").addEventListener("click",()=>scrollToNow(true));
-$("nb-k").addEventListener("click",()=>{prefs.scope=prefs.scope==="fav"?"all":"fav";savePrefs();toast(prefs.scope==="fav"?"Prochain artiste de votre sélection":"Prochain artiste de toutes les salles")});
+$("nb-k").addEventListener("click",()=>{prefs.scope=prefs.scope==="fav"?"all":"fav";savePrefs();toast(prefs.scope==="fav"?"Prochain artiste de votre sélection":"Prochain artiste du programme")});
 $("open-set").addEventListener("click",openSettings);
 $("set-close").addEventListener("click",closeSettings);
 $("settings").addEventListener("click",e=>{if(e.target===$("settings"))closeSettings()});
@@ -955,7 +622,7 @@ $("sim-go").addEventListener("click",()=>{
   closeSettings();update(true);scrollToNow(false);
 });
 $("sim-off").addEventListener("click",()=>{sim=null;alerted.clear();save("dys-alerted-v1",[]);closeSettings();update(true);scrollToNow(false)});
-$("s-reset").addEventListener("click",()=>{favs.clear();DEFAULT_IDS.forEach(id=>favs.add(id));save("dys-favs-v1",Array.from(favs));save("dys-sat-init-v1",true);toast("Sélection de départ rétablie");update(true)});
+$("s-reset").addEventListener("click",()=>{favs.clear();DEFAULT_IDS.forEach(id=>favs.add(id));save("dys-favs-v1",Array.from(favs));save("dys-thu-init-v1",true);toast("Sélection de départ rétablie");update(true)});
 document.addEventListener("keydown",e=>{
   if(e.key!=="Escape")return;
   if(!$("settings").hidden)closeSettings();else if(!$("alert").hidden)showAlert();
@@ -965,10 +632,9 @@ document.addEventListener("visibilitychange",()=>{update();wake()});
 buildTimeline();
 setView(prefs.view);
 syncSettings();
-renderLocationUI();
 update(true);
 const n0=now();
-if(n0>=OPEN&&n0<T1&&prefs.view!=="plan")requestAnimationFrame(()=>scrollToNow(false));
+if(n0>=OPEN&&n0<T1)requestAnimationFrame(()=>scrollToNow(false));
 setInterval(update,1000);
 wake();
 })();
