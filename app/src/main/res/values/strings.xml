@@ -1,33 +1,25 @@
 <resources>
     <string name="app_name">Timetable Live</string>
-    <string name="hero_logo">TIMETABLE</string>
-    <string name="hero_city">CONCERT LIVE</string>
-    <string name="hero_date">Jeudi 10 décembre</string>
-    <string name="day_thursday_short">Jeu 10 déc</string>
-    <string name="hero_rules">19:45 – 00:15 · 4 artistes</string>
+    <string name="hero_switch_event_hint">Changer ou éditer</string>
     <string name="status_loading">Chargement…</string>
-    <string name="status_before_format">Début à 19:45 · %1$s</string>
+    <string name="status_before_format">Début à %1$s · %2$s</string>
     <string name="status_live_format">En direct · %1$s</string>
     <string name="status_after">Soirée terminée</string>
 
     <string name="tab_salles">Programme</string>
     <string name="tab_selection">Ma sélection</string>
     <string name="tab_plan">Plan</string>
-    <string name="sim_tag">SIM</string>
-    <string name="cd_paris_clock">Heure à Paris</string>
-    <string name="cd_open_settings">Alertes et réglages</string>
-
     <string name="map_title">Plan du festival</string>
     <string name="map_venue">Parc Expo · Saint-Étienne</string>
-    <string name="map_image_desc">Plan du festival Dystopia au Parc des Expositions de Saint-Étienne</string>
+    <string name="map_image_desc">Plan du site</string>
     <string name="map_hint">Pincez pour zoomer · double-tap pour réinitialiser</string>
     <string name="map_loc_permission_needed">Activez la localisation pour voir votre position en direct sur le plan.</string>
     <string name="map_loc_enable_btn">Localiser</string>
     <string name="map_loc_settings_btn">Réglages</string>
     <string name="map_loc_searching">Recherche du signal GPS…</string>
     <string name="map_loc_on_site_format">En direct · %1$s (±%2$d m)</string>
-    <string name="map_loc_off_site_m_format">À %1$d m du Parc Expo Saint-Étienne</string>
-    <string name="map_loc_off_site_km_format">À %1$.1f km du Parc Expo Saint-Étienne</string>
+    <string name="map_loc_off_site_m_format">À %1$d m du site</string>
+    <string name="map_loc_off_site_km_format">À %1$.1f km du site</string>
     <string name="map_recenter_cd">Recentrer sur ma position</string>
     <string name="map_reset_zoom_cd">Réinitialiser le zoom</string>
     <string name="zone_hard_stage">Hard Music Stage</string>
@@ -37,20 +29,46 @@
     <string name="zone_first_aid">Poste de secours</string>
     <string name="zone_lockers">Casiers · Stands</string>
     <string name="zone_toilets_ext">Toilettes extérieures</string>
-    <string name="zone_parc_expo">Parc Expo Saint-Étienne</string>
+    <string name="zone_parc_expo">Site de l\'événement</string>
+    <string name="sim_tag">SIM</string>
+    <string name="cd_paris_clock">Heure</string>
+    <string name="cd_open_settings">Alertes et réglages</string>
+    <string name="cd_toggle_edit">Mode édition</string>
+    <string name="cd_toggle_search">Rechercher un artiste</string>
+    <string name="cd_add_day">Ajouter une soirée</string>
+    <string name="cd_edit_day">Modifier cette soirée</string>
+    <string name="cd_add_stage">Ajouter une scène</string>
+    <string name="cd_edit_stage">Modifier cette scène</string>
+    <string name="cd_add_slot">Ajouter un set</string>
+
+    <string name="search_placeholder">Rechercher un artiste…</string>
+    <string name="edit_banner_hint">Mode édition actif : touchez un set pour le modifier ou utilisez + pour ajouter.</string>
+    <string name="edit_btn_add_set">+ Set</string>
+    <string name="edit_btn_bulk_import">Importer texte</string>
+    <string name="edit_btn_add_stage">+ Scène</string>
+    <string name="edit_btn_add_day">+ Soirée</string>
+    <string name="empty_stage_hint">Aucun set sur cette scène</string>
 
     <string name="stage_main">Scène principale</string>
     <string name="stage_on_air_format">En cours : %1$s</string>
-    <string name="stage_starts_at">Début à 19:45</string>
+    <string name="stage_starts_at_format">Début à %1$s</string>
     <string name="stage_break">Pause entre deux sets</string>
     <string name="stage_ended">Terminé</string>
     <string name="timeline_hint">Touchez un artiste pour l\'ajouter ou le retirer de votre sélection.</string>
     <string name="badge_live">LIVE</string>
+    <string name="badge_conflict">CONFLIT</string>
 
     <string name="selection_empty">Votre sélection est vide. Touchez des artistes dans l\'onglet Programme pour les ajouter.</string>
+    <string name="selection_summary_format">%1$d sets · %2$s</string>
+    <string name="selection_summary_one_format">1 set · %1$s</string>
+    <string name="selection_conflict_one">1 conflit</string>
+    <string name="selection_conflict_plural">%1$d conflits</string>
+    <string name="selection_share">Partager</string>
+    <string name="selection_copy">Copier</string>
+    <string name="toast_selection_copied">Sélection copiée dans le presse-papiers</string>
     <string name="gap_nothing_planned">Rien de prévu</string>
     <string name="now_marker_format">Maintenant · %1$s</string>
-    <string name="footer_note">Horaires du concert, heure de Paris.</string>
+    <string name="footer_note">Horaires personnalisables · appui long sur un set pour éditer.</string>
 
     <string name="next_kicker_fav">Prochain · ma sélection</string>
     <string name="next_kicker_all">Prochain · programme</string>
@@ -58,14 +76,31 @@
     <string name="next_none_after">Soirée terminée</string>
     <string name="next_none_after_meta">Merci d\'avoir fait la fête</string>
     <string name="next_none_upcoming">Plus d\'artiste à venir</string>
-    <string name="next_none_upcoming_meta">Fin de soirée à 00:15</string>
+    <string name="next_none_upcoming_time_format">Fin de soirée à %1$s</string>
     <string name="cd_scroll_now">Aller à l\'heure actuelle</string>
 
     <string name="toast_added_format">Ajouté à votre sélection : %1$s</string>
     <string name="toast_removed_format">Retiré de votre sélection : %1$s</string>
     <string name="toast_scope_fav">Prochain artiste de votre sélection</string>
     <string name="toast_scope_all">Prochain artiste du programme</string>
-    <string name="toast_reset_done">Sélection de départ rétablie</string>
+    <string name="toast_reset_done">Tous les sets de la soirée sélectionnés</string>
+    <string name="toast_saved">Modifications enregistrées</string>
+    <string name="toast_event_switched_format">Timetable actif : %1$s</string>
+    <string name="toast_event_created_format">Nouveau timetable : %1$s</string>
+    <string name="toast_event_deleted">Timetable supprimé</string>
+    <string name="toast_day_added_format">Soirée ajoutée : %1$s</string>
+    <string name="toast_day_deleted">Soirée supprimée</string>
+    <string name="toast_cannot_delete_last_day">Il doit rester au moins une soirée.</string>
+    <string name="toast_stage_added_format">Scène ajoutée : %1$s</string>
+    <string name="toast_stage_deleted">Scène supprimée</string>
+    <string name="toast_cannot_delete_last_stage">Il doit rester au moins une scène.</string>
+    <string name="toast_slot_added_format">Set ajouté : %1$s</string>
+    <string name="toast_slot_deleted">Set supprimé</string>
+    <string name="toast_bulk_added_format">%1$d sets importés</string>
+    <string name="toast_import_success_format">%1$d timetable(s) importé(s)</string>
+    <string name="toast_import_invalid">Format JSON invalide</string>
+    <string name="toast_bulk_empty">Aucun horaire détecté dans le texte</string>
+    <string name="toast_no_slots_for_alert">Aucun set programmé pour tester l\'alerte</string>
 
     <string name="alert_kicker">Prochain artiste</string>
     <string name="alert_more_singular">+ 1 autre à suivre</string>
@@ -75,12 +110,16 @@
 
     <string name="settings_title">Alertes et réglages</string>
     <string name="cd_close">Fermer</string>
+    <string name="settings_manage_timetables">Gérer les timetables &amp; Import/Export</string>
     <string name="settings_alerts_label">Prévenir avant chaque set</string>
     <string name="settings_scope_label">Artistes concernés</string>
     <string name="settings_scope_fav">Ma sélection</string>
     <string name="settings_scope_all">Tout le programme</string>
     <string name="settings_lead_label">Prévenir</string>
     <string name="settings_lead_option_format">%1$d min avant</string>
+    <string name="settings_timezone_label">Fuseau horaire</string>
+    <string name="settings_tz_local">Heure de l\'appareil</string>
+    <string name="settings_tz_paris">Europe/Paris</string>
     <string name="settings_notif_label">Notifications du téléphone</string>
     <string name="settings_notif_granted">Autorisées</string>
     <string name="settings_notif_denied">Refusées</string>
@@ -92,7 +131,59 @@
     <string name="settings_sim_title">Simuler l\'heure</string>
     <string name="settings_sim_apply">Appliquer</string>
     <string name="settings_sim_real">Heure réelle</string>
-    <string name="settings_reset">Rétablir ma sélection de départ</string>
+    <string name="settings_select_all_day">Tout sélectionner pour cette soirée</string>
+
+    <!-- Generic Editor Dialog Strings -->
+    <string name="manager_title">Mes Timetables</string>
+    <string name="manager_new_event">+ Nouveau timetable</string>
+    <string name="manager_edit_current">Modifier infos</string>
+    <string name="manager_duplicate">Dupliquer</string>
+    <string name="manager_import_export">Import / Export JSON</string>
+    <string name="editor_save">Enregistrer</string>
+    <string name="editor_delete">Supprimer</string>
+    <string name="editor_cancel">Annuler</string>
+    <string name="editor_add">Ajouter</string>
+
+    <string name="event_editor_new_title">Nouveau timetable</string>
+    <string name="event_editor_edit_title">Modifier le timetable</string>
+    <string name="event_field_title">Nom de l\'événement</string>
+    <string name="event_field_subtitle">Lieu / sous-titre (optionnel)</string>
+    <string name="event_field_rules">Note / infos horaires (optionnel)</string>
+    <string name="event_field_stages_count">Nombre de scènes initiales</string>
+    <string name="event_field_nights_count">Nombre de soirées initiales</string>
+
+    <string name="day_editor_new_title">Ajouter une soirée</string>
+    <string name="day_editor_edit_title">Modifier la soirée</string>
+    <string name="day_field_date">Date (JJ / MM / AAAA)</string>
+    <string name="day_field_custom_title">Titre personnalisé (optionnel)</string>
+
+    <string name="stage_editor_new_title">Ajouter une scène</string>
+    <string name="stage_editor_edit_title">Modifier la scène</string>
+    <string name="stage_field_name">Nom de la scène</string>
+    <string name="stage_field_color">Couleur de la scène</string>
+
+    <string name="slot_editor_new_title">Ajouter un set</string>
+    <string name="slot_editor_edit_title">Modifier le set</string>
+    <string name="slot_field_artist">Artiste / groupe</string>
+    <string name="slot_field_stage">Scène</string>
+    <string name="slot_field_start">Début</string>
+    <string name="slot_field_end">Fin</string>
+    <string name="slot_field_duration">Durée rapide</string>
+    <string name="slot_field_sub">Sous-titre / note (optionnel)</string>
+    <string name="slot_field_fav">Dans ma sélection</string>
+    <string name="slot_overlap_warning">Attention : chevauchement avec %1$s</string>
+
+    <string name="bulk_title">Import rapide texte</string>
+    <string name="bulk_hint">Collez votre programme (ex: 19:45 - 20:15 Tracy De Sa ou TRACY DE SA 19:45 20:15 30\')</string>
+    <string name="bulk_preview_format">%1$d set(s) détecté(s)</string>
+    <string name="bulk_import_btn">Importer les sets</string>
+
+    <string name="json_title">Import / Export JSON</string>
+    <string name="json_export_copy">Copier le JSON</string>
+    <string name="json_export_share">Partager le JSON</string>
+    <string name="json_import_hint">Collez ici un JSON exporté pour l\'importer :</string>
+    <string name="json_import_btn">Importer ce JSON</string>
+    <string name="toast_json_copied">JSON copié dans le presse-papiers</string>
 
     <string name="notif_channel_name">Alertes sets</string>
     <string name="notif_channel_desc">Préviens avant le début des artistes</string>
@@ -108,7 +199,7 @@
     <string name="widget_badge_break">PAUSE</string>
     <string name="widget_badge_done">FINI</string>
     <string name="widget_ends_in_format">Fin %1$s</string>
-    <string name="widget_before_title">Début à 19:45</string>
+    <string name="widget_before_time_format">Début à %1$s</string>
     <string name="widget_before_stage">Scène principale</string>
     <string name="widget_break_title">Rien de prévu en ce moment</string>
     <string name="widget_break_sub">Prochain set bientôt</string>
@@ -116,7 +207,6 @@
     <string name="widget_after_sub">Merci d\'avoir fait la fête</string>
     <string name="widget_next_meta_format">%1$s · %2$s</string>
     <string name="widget_next_extra_format">%1$s · +%2$d</string>
-    <string name="widget_stage_short_main">Scène</string>
     <string name="widget_preview_updated">Mis à jour 20:45</string>
     <string name="widget_preview_live_time">20:30 – 21:15</string>
     <string name="widget_preview_live_artist">FELHUR &amp; ANDRO</string>
@@ -128,19 +218,20 @@
 
     <!-- Multi-Widget Suite Labels & Descriptions -->
     <string name="widget_label_main">Timetable · En direct &amp; Prochain</string>
-    <string name="widget_label_stages">Timetable · Scène en direct</string>
-    <string name="widget_desc_stages">Scène principale en direct avec progression, temps restant, favoris et prochain set.</string>
+    <string name="widget_label_stages">Timetable · Scènes en direct</string>
+    <string name="widget_desc_stages">Scènes en direct avec progression, temps restant, favoris et prochain set.</string>
     <string name="widget_label_selection">Timetable · Ma sélection</string>
     <string name="widget_desc_selection">Vos 4 prochains sets sélectionnés avec indicateurs en direct, étoiles favoris et créneaux de pause.</string>
     <string name="widget_label_countdown">Timetable · Compte à rebours</string>
     <string name="widget_desc_countdown">Grand compte à rebours jusqu\'au prochain artiste de votre sélection avec set en cours.</string>
     <string name="widget_label_hub">Timetable · Accès rapide &amp; Infos</string>
-    <string name="widget_desc_hub">Statut du concert, horaires et accès direct au Programme et à Ma sélection.</string>
+    <string name="widget_desc_hub">Statut en direct, horaires et accès direct au Programme et à Ma sélection.</string>
 
-    <string name="widget_cd_toggle_day">Jour du concert : Jeudi 10 décembre</string>
+    <string name="widget_cd_toggle_day">Changer de soirée</string>
     <string name="widget_cd_favorite">Dans votre sélection</string>
     <string name="widget_day_chip_format">%1$s ⇄</string>
     <string name="widget_stages_header">En direct</string>
+    <string name="widget_stages_count_format">%1$d Scènes</string>
     <string name="widget_stage_up_next_format">Ensuite : %1$s · %2$s</string>
     <string name="widget_stage_up_next_fav_format">Ensuite : ★ %1$s · %2$s</string>
     <string name="widget_stage_first_format">Début %1$s · %2$s</string>
@@ -154,7 +245,7 @@
     <string name="widget_countdown_live_sub_format">En direct : %1$s</string>
     <string name="widget_rules_compact">19:45 – 00:15</string>
     <string name="widget_hub_status_live_format">En direct · %1$s</string>
-    <string name="widget_hub_status_before_format">Début 19:45 · %1$s</string>
+    <string name="widget_hub_status_before_time_format">Début %1$s · %2$s</string>
     <string name="widget_hub_status_after">Soirée terminée · Merci !</string>
     <string name="widget_hub_sel_count_format">Sélection (%1$d)</string>
     <string name="widget_preview_day_chip">Jeu 10 déc</string>

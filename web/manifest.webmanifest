@@ -1,7 +1,7 @@
 {
-  "name": "Timetable Live — Jeudi 10 décembre",
+  "name": "Timetable Live — Éditeur & Programme",
   "short_name": "Timetable Live",
-  "description": "Timetable en direct, ma sélection et alertes avant chaque set pour le concert du jeudi 10 décembre.",
+  "description": "Application générique de timetable en direct : créez et modifiez vos soirées, scènes, sets, ma sélection, détection de conflits, alertes et import/export.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

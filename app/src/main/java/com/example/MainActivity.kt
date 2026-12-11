@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.model.ActiveTab
-import com.example.model.FestivalDay
 import com.example.ui.DystopiaScreen
 import com.example.ui.theme.DystopiaTheme
 import com.example.util.AlertHelper
@@ -19,7 +18,7 @@ import com.example.util.AlertHelper
 data class WidgetDeepLinkRequest(
     val nonce: Long,
     val tab: ActiveTab?,
-    val day: FestivalDay?,
+    val dayId: String?,
 )
 
 class MainActivity : ComponentActivity() {
@@ -52,14 +51,13 @@ class MainActivity : ComponentActivity() {
     private fun handleWidgetIntent(intent: Intent?) {
         if (intent == null) return
         val tabKey = intent.getStringExtra(EXTRA_TARGET_TAB)
-        val dayKey = intent.getStringExtra(EXTRA_TARGET_DAY)
+        val dayId = intent.getStringExtra(EXTRA_TARGET_DAY)
         val tab = tabKey?.let { key -> ActiveTab.entries.firstOrNull { it.key == key } }
-        val day = dayKey?.let { key -> FestivalDay.entries.firstOrNull { it.key == key } }
-        if (tab == null && day == null) return
+        if (tab == null && dayId == null) return
         widgetDeepLinkRequest = WidgetDeepLinkRequest(
             nonce = System.nanoTime(),
             tab = tab,
-            day = day,
+            dayId = dayId,
         )
         intent.removeExtra(EXTRA_TARGET_TAB)
         intent.removeExtra(EXTRA_TARGET_DAY)

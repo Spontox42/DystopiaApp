@@ -46,6 +46,7 @@ import com.example.R
 import com.example.model.AlertScope
 import com.example.model.DystopiaSchedule
 import com.example.model.EventPhase
+import com.example.model.ScheduleBounds
 import com.example.model.Slot
 import com.example.ui.theme.AntonFontFamily
 import com.example.ui.theme.DystopiaPalette
@@ -55,6 +56,7 @@ import com.example.ui.theme.InterFontFamily
 fun BottomNextArtistBar(
     scope: AlertScope,
     phase: EventPhase,
+    bounds: ScheduleBounds,
     nowMin: Double,
     nextSlot: Slot?,
     concurrentCount: Int,
@@ -77,7 +79,7 @@ fun BottomNextArtistBar(
     }
     val metaText = when {
         nextSlot != null -> {
-            val base = "${DystopiaSchedule.formatTime(nextSlot.startMin)} · ${nextSlot.stage.label} · ${DystopiaSchedule.formatUntil(nextSlot.startMin - nowMin)}"
+            val base = "${DystopiaSchedule.formatTime(nextSlot.startMin)} · ${nextSlot.stageName} · ${DystopiaSchedule.formatUntil(nextSlot.startMin - nowMin)}"
             if (concurrentCount > 0) {
                 val plural = if (concurrentCount > 1) "s" else ""
                 "$base · +$concurrentCount autre$plural"
@@ -86,7 +88,7 @@ fun BottomNextArtistBar(
             }
         }
         phase == EventPhase.AFTER -> stringResource(R.string.next_none_after_meta)
-        else -> stringResource(R.string.next_none_upcoming_meta)
+        else -> stringResource(R.string.next_none_upcoming_time_format, DystopiaSchedule.formatTime(bounds.closeMin))
     }
 
     Surface(

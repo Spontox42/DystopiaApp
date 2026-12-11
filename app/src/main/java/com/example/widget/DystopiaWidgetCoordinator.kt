@@ -64,16 +64,23 @@ object DystopiaWidgetCoordinator {
             try {
                 val repo = DystopiaPreferencesRepository(appContext)
                 val stored = repo.storedData.first()
-                var activeDay = DystopiaWidgetSnapshot.resolveWidgetDay(stored.widgetDayKey)
-                if (toggleDay) {
-                    activeDay = DystopiaWidgetSnapshot.toggledDay(activeDay)
-                    repo.saveWidgetDayKey(activeDay.key)
+                val activeEvent = stored.library.activeEvent
+                val useLocalTz = stored.prefs.useLocalTimezone
+                var activeDay = DystopiaWidgetSnapshot.resolveWidgetDay(
+                    event = activeEvent,
+                    dayId = stored.widgetDayId,
+                    useLocalTimezone = useLocalTz,
+                )
+                if (toggleDay && activeEvent.days.size > 1) {
+                    activeDay = DystopiaWidgetSnapshot.nextWidgetDay(activeEvent, activeDay.id)
+                    repo.saveWidgetDayId(activeDay.id)
                 }
 
                 val snapshot = DystopiaWidgetSnapshot.compute(
-                    nowMin = DystopiaSchedule.currentParisEventMinutes(activeDay),
+                    nowMin = DystopiaSchedule.currentEventMinutes(activeDay, useLocalTz),
                     favIds = stored.favIds,
                     preferredScope = stored.prefs.scope,
+                    event = activeEvent,
                     day = activeDay,
                 )
 

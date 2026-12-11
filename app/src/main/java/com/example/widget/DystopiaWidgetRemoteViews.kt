@@ -11,21 +11,23 @@ import com.example.model.ActiveTab
 import com.example.model.AlertScope
 import com.example.model.DystopiaSchedule
 import com.example.model.EventPhase
-import com.example.model.FestivalDay
-import com.example.model.Stage
 
 internal object DystopiaWidgetRemoteViews {
 
     fun buildMainViews(context: Context, snapshot: DystopiaWidgetSnapshot): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_dystopia_lockscreen)
 
-        views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_header_title))
+        views.setTextViewText(R.id.widget_title, snapshot.eventTitle)
         bindCommonHeader(views, context, snapshot, hasUpdatedTime = true)
 
         views.setOnClickPendingIntent(
             R.id.widget_main_area,
-            openAppPendingIntent(context, targetTab = null, targetDay = snapshot.day, requestCode = REQ_MAIN_OPEN),
+            openAppPendingIntent(context, targetTab = null, targetDayId = snapshot.day.id, requestCode = REQ_MAIN_OPEN),
         )
+
+        val openStr = DystopiaSchedule.formatTime(snapshot.bounds.openMin)
+        val closeStr = DystopiaSchedule.formatTime(snapshot.bounds.closeMin)
+        val mainStageName = snapshot.mainStage.stage.name
 
         val live = snapshot.liveSlot
         when {
@@ -35,7 +37,7 @@ internal object DystopiaWidgetRemoteViews {
                     R.id.widget_live_star,
                     if (snapshot.liveFromSelection) View.VISIBLE else View.GONE,
                 )
-                views.setTextViewText(R.id.widget_live_stage, live.stage.label)
+                views.setTextViewText(R.id.widget_live_stage, live.stageName)
                 views.setTextViewText(
                     R.id.widget_live_time,
                     "${DystopiaSchedule.formatTime(live.startMin)} – ${DystopiaSchedule.formatTime(live.endMin)}",
@@ -65,11 +67,11 @@ internal object DystopiaWidgetRemoteViews {
             snapshot.phase == EventPhase.BEFORE -> {
                 views.setTextViewText(R.id.widget_live_badge, context.getString(R.string.widget_badge_soon))
                 views.setViewVisibility(R.id.widget_live_star, View.GONE)
-                views.setTextViewText(R.id.widget_live_stage, context.getString(R.string.widget_before_stage))
+                views.setTextViewText(R.id.widget_live_stage, mainStageName)
                 views.setViewVisibility(R.id.widget_live_time, View.GONE)
-                views.setTextViewText(R.id.widget_live_artist, context.getString(R.string.widget_before_title))
+                views.setTextViewText(R.id.widget_live_artist, context.getString(R.string.widget_before_time_format, openStr))
                 val openCountdown = DystopiaWidgetSnapshot.formatCompactCountdown(
-                    (DystopiaSchedule.OPEN - snapshot.nowMin).coerceAtLeast(0.0),
+                    (snapshot.bounds.openMin - snapshot.nowMin).coerceAtLeast(0.0),
                 )
                 views.setTextViewText(R.id.widget_live_sub, openCountdown)
                 views.setViewVisibility(R.id.widget_live_sub, View.VISIBLE)
@@ -78,7 +80,7 @@ internal object DystopiaWidgetRemoteViews {
             snapshot.phase == EventPhase.AFTER -> {
                 views.setTextViewText(R.id.widget_live_badge, context.getString(R.string.widget_badge_done))
                 views.setViewVisibility(R.id.widget_live_star, View.GONE)
-                views.setTextViewText(R.id.widget_live_stage, context.getString(R.string.widget_before_stage))
+                views.setTextViewText(R.id.widget_live_stage, mainStageName)
                 views.setViewVisibility(R.id.widget_live_time, View.GONE)
                 views.setTextViewText(R.id.widget_live_artist, context.getString(R.string.widget_after_title))
                 views.setTextViewText(R.id.widget_live_sub, context.getString(R.string.widget_after_sub))
@@ -88,7 +90,7 @@ internal object DystopiaWidgetRemoteViews {
             else -> {
                 views.setTextViewText(R.id.widget_live_badge, context.getString(R.string.widget_badge_break))
                 views.setViewVisibility(R.id.widget_live_star, View.GONE)
-                views.setTextViewText(R.id.widget_live_stage, context.getString(R.string.widget_before_stage))
+                views.setTextViewText(R.id.widget_live_stage, mainStageName)
                 views.setViewVisibility(R.id.widget_live_time, View.GONE)
                 views.setTextViewText(R.id.widget_live_artist, context.getString(R.string.widget_break_title))
                 views.setTextViewText(R.id.widget_live_sub, context.getString(R.string.widget_break_sub))
@@ -114,7 +116,7 @@ internal object DystopiaWidgetRemoteViews {
             views.setTextViewText(R.id.widget_next_artist, next.name.uppercase())
             views.setTextViewText(
                 R.id.widget_next_meta,
-                formatNextMeta(context, next.startMin, next.stage, snapshot.nextConcurrentCount),
+                formatNextMeta(context, next.startMin, next.stageName, snapshot.nextConcurrentCount),
             )
             views.setViewVisibility(R.id.widget_next_meta, View.VISIBLE)
         } else {
@@ -127,7 +129,7 @@ internal object DystopiaWidgetRemoteViews {
             val emptyMeta = if (snapshot.phase == EventPhase.AFTER) {
                 context.getString(R.string.next_none_after_meta)
             } else {
-                context.getString(R.string.next_none_upcoming_meta)
+                context.getString(R.string.next_none_upcoming_time_format, closeStr)
             }
             views.setTextViewText(R.id.widget_next_artist, emptyTitle)
             views.setTextViewText(R.id.widget_next_meta, emptyMeta)
@@ -141,21 +143,36 @@ internal object DystopiaWidgetRemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_dystopia_stages)
         bindCommonHeader(views, context, snapshot, hasUpdatedTime = true)
 
+        val stageCount = snapshot.stageStates.size
+        val headerTitle = if (stageCount <= 1) {
+            context.getString(R.string.widget_stages_header)
+        } else {
+            context.getString(R.string.widget_stages_count_format, stageCount)
+        }
+        views.setTextViewText(R.id.stages_header_title, headerTitle)
+
         val openStagesIntent = openAppPendingIntent(
             context,
             ActiveTab.SALLES,
-            snapshot.day,
+            snapshot.day.id,
             REQ_STAGES_OPEN,
         )
         views.setOnClickPendingIntent(R.id.stage_hard_card, openStagesIntent)
-        views.setViewVisibility(R.id.stage_techno_card, View.GONE)
+        views.setOnClickPendingIntent(R.id.stage_techno_card, openStagesIntent)
 
+        val firstStage = snapshot.stageStates.getOrNull(0) ?: snapshot.mainStage
+        val secondStage = snapshot.stageStates.getOrNull(1)
+
+        views.setTextViewText(R.id.hard_stage_label, firstStage.stage.name)
+        val highlightFirst = firstStage.isLiveFavorite ||
+            (secondStage == null && (firstStage.liveSlot != null || snapshot.phase == EventPhase.BEFORE)) ||
+            (secondStage != null && !secondStage.isLiveFavorite && firstStage.liveSlot != null)
         bindStageCard(
             views = views,
             context = context,
             snapshot = snapshot,
-            state = snapshot.mainStage,
-            highlightCard = snapshot.mainStage.liveSlot != null || snapshot.phase == EventPhase.BEFORE,
+            state = firstStage,
+            highlightCard = highlightFirst,
             cardId = R.id.stage_hard_card,
             badgeId = R.id.hard_badge,
             starId = R.id.hard_star,
@@ -165,6 +182,28 @@ internal object DystopiaWidgetRemoteViews {
             nextId = R.id.hard_next,
             remainingId = R.id.hard_remaining,
         )
+
+        if (secondStage != null) {
+            views.setViewVisibility(R.id.stage_techno_card, View.VISIBLE)
+            views.setTextViewText(R.id.techno_stage_label, secondStage.stage.name)
+            bindStageCard(
+                views = views,
+                context = context,
+                snapshot = snapshot,
+                state = secondStage,
+                highlightCard = secondStage.isLiveFavorite,
+                cardId = R.id.stage_techno_card,
+                badgeId = R.id.techno_badge,
+                starId = R.id.techno_star,
+                timeId = R.id.techno_time,
+                artistId = R.id.techno_artist,
+                progressId = R.id.techno_progress,
+                nextId = R.id.techno_next,
+                remainingId = R.id.techno_remaining,
+            )
+        } else {
+            views.setViewVisibility(R.id.stage_techno_card, View.GONE)
+        }
         return views
     }
 
@@ -192,6 +231,7 @@ internal object DystopiaWidgetRemoteViews {
 
         val live = state.liveSlot
         val next = state.nextSlot
+        val openStr = DystopiaSchedule.formatTime(snapshot.bounds.openMin)
         when {
             live != null -> {
                 views.setTextViewText(badgeId, context.getString(R.string.badge_live))
@@ -243,12 +283,12 @@ internal object DystopiaWidgetRemoteViews {
                     )
                 } else {
                     views.setViewVisibility(timeId, View.GONE)
-                    views.setTextViewText(artistId, context.getString(R.string.widget_before_title))
-                    views.setTextViewText(nextId, context.getString(R.string.stage_starts_at))
+                    views.setTextViewText(artistId, context.getString(R.string.widget_before_time_format, openStr))
+                    views.setTextViewText(nextId, context.getString(R.string.stage_starts_at_format, openStr))
                 }
                 views.setViewVisibility(progressId, View.GONE)
                 val countdown = DystopiaWidgetSnapshot.formatCompactCountdown(
-                    (DystopiaSchedule.OPEN - snapshot.nowMin).coerceAtLeast(0.0),
+                    (snapshot.bounds.openMin - snapshot.nowMin).coerceAtLeast(0.0),
                 )
                 views.setTextViewText(remainingId, countdown)
                 views.setViewVisibility(remainingId, View.VISIBLE)
@@ -307,7 +347,7 @@ internal object DystopiaWidgetRemoteViews {
             openAppPendingIntent(
                 context,
                 targetTab = if (snapshot.dayFavCount == 0) ActiveTab.SALLES else ActiveTab.SELECTION,
-                targetDay = snapshot.day,
+                targetDayId = snapshot.day.id,
                 requestCode = REQ_SELECTION_OPEN,
             ),
         )
@@ -331,7 +371,6 @@ internal object DystopiaWidgetRemoteViews {
 
         views.setViewVisibility(R.id.agenda_empty, View.GONE)
 
-        // Row 0 (primary highlight row with optional live badge & progress bar)
         views.setViewVisibility(R.id.agenda_row_0, View.VISIBLE)
         when (val first = agenda[0]) {
             is WidgetAgendaItem.SlotEntry -> {
@@ -346,7 +385,7 @@ internal object DystopiaWidgetRemoteViews {
                 val meta = if (first.isLive) {
                     "${DystopiaSchedule.formatTime(first.slot.startMin)} – ${DystopiaSchedule.formatTime(first.slot.endMin)}"
                 } else {
-                    formatNextMeta(context, first.slot.startMin, first.slot.stage, concurrentCount = 0)
+                    formatNextMeta(context, first.slot.startMin, first.slot.stageName, concurrentCount = 0)
                 }
                 views.setTextViewText(R.id.agenda_meta_0, meta)
                 views.setViewVisibility(R.id.agenda_progress_0, if (first.isLive) View.VISIBLE else View.GONE)
@@ -367,7 +406,6 @@ internal object DystopiaWidgetRemoteViews {
             }
         }
 
-        // Rows 1..3
         val secondaryRows = listOf(
             Triple(R.id.agenda_row_1, R.id.agenda_title_1, R.id.agenda_meta_1),
             Triple(R.id.agenda_row_2, R.id.agenda_title_2, R.id.agenda_meta_2),
@@ -396,7 +434,7 @@ internal object DystopiaWidgetRemoteViews {
                     views.setTextViewText(titleId, title)
                     views.setTextViewText(
                         metaId,
-                        formatNextMeta(context, item.slot.startMin, item.slot.stage, concurrentCount = 0),
+                        formatNextMeta(context, item.slot.startMin, item.slot.stageName, concurrentCount = 0),
                     )
                 }
                 is WidgetAgendaItem.GapEntry -> {
@@ -412,6 +450,7 @@ internal object DystopiaWidgetRemoteViews {
 
     fun buildCountdownViews(context: Context, snapshot: DystopiaWidgetSnapshot): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_dystopia_countdown)
+        views.setTextViewText(R.id.countdown_title, snapshot.eventTitle)
         bindCommonHeader(views, context, snapshot, hasUpdatedTime = true)
 
         val targetTab = if (snapshot.effectiveScope == AlertScope.FAV) {
@@ -421,7 +460,7 @@ internal object DystopiaWidgetRemoteViews {
         }
         views.setOnClickPendingIntent(
             R.id.countdown_body,
-            openAppPendingIntent(context, targetTab, snapshot.day, REQ_COUNTDOWN_OPEN),
+            openAppPendingIntent(context, targetTab, snapshot.day.id, REQ_COUNTDOWN_OPEN),
         )
 
         val kickerRes = if (snapshot.effectiveScope == AlertScope.FAV) {
@@ -430,6 +469,9 @@ internal object DystopiaWidgetRemoteViews {
             R.string.next_kicker_all
         }
         views.setTextViewText(R.id.countdown_kicker, context.getString(kickerRes))
+
+        val closeStr = DystopiaSchedule.formatTime(snapshot.bounds.closeMin)
+        val compactHours = "${DystopiaSchedule.formatTime(snapshot.bounds.openMin)} – $closeStr"
 
         val next = snapshot.nextSlot
         if (next != null) {
@@ -440,7 +482,7 @@ internal object DystopiaWidgetRemoteViews {
             views.setTextViewText(R.id.countdown_artist, next.name.uppercase())
             views.setTextViewText(
                 R.id.countdown_meta,
-                formatNextMeta(context, next.startMin, next.stage, snapshot.nextConcurrentCount),
+                formatNextMeta(context, next.startMin, next.stageName, snapshot.nextConcurrentCount),
             )
             val heroText = DystopiaWidgetSnapshot.formatHeroCountdown(
                 snapshot.nextCountdownMinutes ?: 0.0,
@@ -455,17 +497,21 @@ internal object DystopiaWidgetRemoteViews {
             )
             views.setTextViewText(
                 R.id.countdown_meta,
-                context.getString(if (isAfter) R.string.next_none_after_meta else R.string.next_none_upcoming_meta),
+                if (isAfter) {
+                    context.getString(R.string.next_none_after_meta)
+                } else {
+                    context.getString(R.string.next_none_upcoming_time_format, closeStr)
+                },
             )
             views.setTextViewText(
                 R.id.countdown_hero_value,
-                if (isAfter) context.getString(R.string.widget_badge_done) else "00:15",
+                if (isAfter) context.getString(R.string.widget_badge_done) else closeStr,
             )
         }
 
         val liveSub = snapshot.liveSlot?.let { live ->
             context.getString(R.string.widget_countdown_live_sub_format, live.name)
-        } ?: context.getString(R.string.widget_rules_compact)
+        } ?: compactHours
         views.setTextViewText(R.id.countdown_live_sub, liveSub)
 
         return views
@@ -473,6 +519,8 @@ internal object DystopiaWidgetRemoteViews {
 
     fun buildHubViews(context: Context, snapshot: DystopiaWidgetSnapshot): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_dystopia_hub)
+        val openStr = DystopiaSchedule.formatTime(snapshot.bounds.openMin)
+        val closeStr = DystopiaSchedule.formatTime(snapshot.bounds.closeMin)
 
         val statusTitle = when (snapshot.phase) {
             EventPhase.LIVE -> {
@@ -481,35 +529,35 @@ internal object DystopiaWidgetRemoteViews {
             }
             EventPhase.BEFORE -> {
                 val openCountdown = DystopiaWidgetSnapshot.formatCompactCountdown(
-                    (DystopiaSchedule.OPEN - snapshot.nowMin).coerceAtLeast(0.0),
+                    (snapshot.bounds.openMin - snapshot.nowMin).coerceAtLeast(0.0),
                 )
-                context.getString(R.string.widget_hub_status_before_format, openCountdown)
+                context.getString(R.string.widget_hub_status_before_time_format, openStr, openCountdown)
             }
             EventPhase.AFTER -> context.getString(R.string.widget_hub_status_after)
         }
         views.setTextViewText(R.id.hub_status_title, statusTitle)
         views.setTextViewText(
             R.id.hub_status_sub,
-            "${dayShortLabel(context, snapshot.day)} · ${context.getString(R.string.widget_rules_compact)}",
+            "${snapshot.day.shortLabel} · $openStr – $closeStr",
         )
 
         views.setOnClickPendingIntent(
             R.id.hub_status_pill,
-            openAppPendingIntent(context, targetTab = null, targetDay = snapshot.day, requestCode = REQ_HUB_OPEN),
+            openAppPendingIntent(context, targetTab = null, targetDayId = snapshot.day.id, requestCode = REQ_HUB_OPEN),
         )
         views.setOnClickPendingIntent(R.id.widget_btn_refresh, refreshPendingIntent(context))
         views.setOnClickPendingIntent(
             R.id.widget_tab_salles,
-            openAppPendingIntent(context, ActiveTab.SALLES, snapshot.day, REQ_HUB_SALLES),
+            openAppPendingIntent(context, ActiveTab.SALLES, snapshot.day.id, REQ_HUB_SALLES),
         )
         views.setOnClickPendingIntent(
             R.id.widget_tab_selection,
-            openAppPendingIntent(context, ActiveTab.SELECTION, snapshot.day, REQ_HUB_SELECTION),
+            openAppPendingIntent(context, ActiveTab.SELECTION, snapshot.day.id, REQ_HUB_SELECTION),
         )
         views.setViewVisibility(R.id.widget_tab_plan, View.GONE)
         views.setViewVisibility(
             R.id.widget_day_chip,
-            if (FestivalDay.entries.size > 1) View.VISIBLE else View.GONE,
+            if (snapshot.totalDays > 1) View.VISIBLE else View.GONE,
         )
         views.setOnClickPendingIntent(R.id.widget_day_chip, toggleDayPendingIntent(context))
 
@@ -519,7 +567,7 @@ internal object DystopiaWidgetRemoteViews {
             context.getString(R.string.widget_tile_selection)
         }
         views.setTextViewText(R.id.hub_sel_label, selLabel)
-        views.setTextViewText(R.id.hub_day_label, dayShortLabel(context, snapshot.day))
+        views.setTextViewText(R.id.hub_day_label, snapshot.day.shortLabel)
 
         return views
     }
@@ -532,10 +580,10 @@ internal object DystopiaWidgetRemoteViews {
     ) {
         views.setTextViewText(
             R.id.widget_day_chip,
-            if (FestivalDay.entries.size > 1) {
-                context.getString(R.string.widget_day_chip_format, dayShortLabel(context, snapshot.day))
+            if (snapshot.totalDays > 1) {
+                context.getString(R.string.widget_day_chip_format, snapshot.day.shortLabel)
             } else {
-                dayShortLabel(context, snapshot.day)
+                snapshot.day.shortLabel
             },
         )
         views.setOnClickPendingIntent(R.id.widget_day_chip, toggleDayPendingIntent(context))
@@ -548,23 +596,16 @@ internal object DystopiaWidgetRemoteViews {
         views.setOnClickPendingIntent(R.id.widget_btn_refresh, refreshPendingIntent(context))
     }
 
-    private fun dayShortLabel(context: Context, day: FestivalDay): String = when (day) {
-        FestivalDay.THURSDAY -> context.getString(R.string.day_thursday_short)
-    }
-
     private fun formatNextMeta(
         context: Context,
         startMin: Int,
-        stage: Stage,
+        stageName: String,
         concurrentCount: Int,
     ): String {
-        val shortStage = when (stage) {
-            Stage.MAIN -> context.getString(R.string.widget_stage_short_main)
-        }
         val base = context.getString(
             R.string.widget_next_meta_format,
             DystopiaSchedule.formatTime(startMin),
-            shortStage,
+            stageName,
         )
         return if (concurrentCount > 0) {
             context.getString(R.string.widget_next_extra_format, base, concurrentCount)
@@ -613,7 +654,7 @@ internal object DystopiaWidgetRemoteViews {
     private fun openAppPendingIntent(
         context: Context,
         targetTab: ActiveTab?,
-        targetDay: FestivalDay,
+        targetDayId: String,
         requestCode: Int,
     ): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -621,7 +662,7 @@ internal object DystopiaWidgetRemoteViews {
             if (targetTab != null) {
                 putExtra(MainActivity.EXTRA_TARGET_TAB, targetTab.key)
             }
-            putExtra(MainActivity.EXTRA_TARGET_DAY, targetDay.key)
+            putExtra(MainActivity.EXTRA_TARGET_DAY, targetDayId)
         }
         return PendingIntent.getActivity(
             context,
@@ -640,5 +681,4 @@ internal object DystopiaWidgetRemoteViews {
     private const val REQ_HUB_OPEN = 4250
     private const val REQ_HUB_SALLES = 4251
     private const val REQ_HUB_SELECTION = 4252
-    private const val REQ_HUB_PLAN = 4253
 }

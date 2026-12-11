@@ -71,7 +71,7 @@ object AlertHelper {
             DystopiaSchedule.formatUntil(diffMinutes)
         }
         val title = "${slot.name} · ${DystopiaSchedule.formatTime(slot.startMin)}"
-        val body = "${slot.stage.label} · $timingText"
+        val body = "${slot.stageName} · $timingText"
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)

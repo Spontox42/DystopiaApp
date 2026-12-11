@@ -2,8 +2,10 @@ package com.example.ui
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.view.WindowManager
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -61,20 +64,25 @@ import com.example.model.DystopiaSchedule
 import com.example.model.SelectionListItem
 import com.example.ui.components.AlertOverlayDialog
 import com.example.ui.components.BottomNextArtistBar
-import com.example.ui.components.FestivalMapView
+import com.example.ui.components.BulkImportDialog
+import com.example.ui.components.DayEditorDialog
+import com.example.ui.components.EventMetaDialog
 import com.example.ui.components.FloatingToastPill
 import com.example.ui.components.HeroSection
+import com.example.ui.components.JsonTransferDialog
 import com.example.ui.components.SelectionEmptyState
 import com.example.ui.components.SelectionListItemRow
+import com.example.ui.components.SelectionSummaryHeader
 import com.example.ui.components.SettingsOverlayDialog
+import com.example.ui.components.SlotEditorDialog
+import com.example.ui.components.StageEditorDialog
 import com.example.ui.components.StickyStageHeaders
 import com.example.ui.components.StickyToolBar
 import com.example.ui.components.TimelineView
+import com.example.ui.components.TimetableManagerDialog
 import com.example.ui.theme.DystopiaPalette
 import com.example.ui.theme.InterFontFamily
 import com.example.util.AlertHelper
-import com.example.util.ParcExpoLocationTracker
-import com.example.util.ProjectedMapLocation
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -89,21 +97,16 @@ fun DystopiaScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val density = LocalDensity.current
     val listState = rememberLazyListState()
+    val horizontalScrollState = rememberScrollState()
 
     LaunchedEffect(widgetDeepLinkRequest) {
         val request = widgetDeepLinkRequest ?: return@LaunchedEffect
-        viewModel.openFromWidget(request.tab, request.day)
+        viewModel.openFromWidget(request.tab, request.dayId)
         onConsumeWidgetDeepLinkRequest()
     }
 
     var notifGranted by remember { mutableStateOf(AlertHelper.hasNotificationPermission(context)) }
     var notifDeniedBefore by remember { mutableStateOf(false) }
-
-    var locationGranted by remember {
-        mutableStateOf(ParcExpoLocationTracker.hasLocationPermission(context))
-    }
-    var locationDeniedBefore by remember { mutableStateOf(false) }
-    var projectedLocation by remember { mutableStateOf<ProjectedMapLocation?>(null) }
 
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -112,53 +115,20 @@ fun DystopiaScreen(
         if (!notifGranted) notifDeniedBefore = true
     }
 
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
-    ) { grants ->
-        val granted = grants.values.any { it } || ParcExpoLocationTracker.hasLocationPermission(context)
-        locationGranted = granted
-        if (!granted) locationDeniedBefore = true
+    val copyToClipboard: (String, String) -> Unit = { text, toastMsg ->
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText("Timetable", text))
+        viewModel.notifyMessage(toastMsg)
     }
 
-    val requestLocationPermission: () -> Unit = {
-        if (!locationDeniedBefore && !locationGranted) {
-            locationPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                ),
-            )
-        } else if (!locationGranted) {
-            runCatching {
-                val intent = Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", context.packageName, null),
-                )
-                context.startActivity(intent)
-            }
+    val shareText: (String, String) -> Unit = { text, title ->
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            putExtra(Intent.EXTRA_TEXT, text)
         }
-    }
-
-    // Collect live GPS updates whenever foreground location permission is granted
-    LaunchedEffect(locationGranted) {
-        if (locationGranted) {
-            ParcExpoLocationTracker.locationUpdates(context).collect { projected ->
-                projectedLocation = projected
-            }
-        } else {
-            projectedLocation = null
-        }
-    }
-
-    // Prompt once for location permission when opening the Plan tab if not yet granted/denied
-    LaunchedEffect(uiState.prefs.activeTab, locationGranted, locationDeniedBefore) {
-        if (uiState.prefs.activeTab == ActiveTab.PLAN && !locationGranted && !locationDeniedBefore) {
-            locationPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                ),
-            )
+        runCatching {
+            context.startActivity(Intent.createChooser(sendIntent, title))
         }
     }
 
@@ -180,7 +150,6 @@ fun DystopiaScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 notifGranted = AlertHelper.hasNotificationPermission(context)
-                locationGranted = ParcExpoLocationTracker.hasLocationPermission(context)
                 viewModel.refreshNow()
             }
         }
@@ -201,10 +170,10 @@ fun DystopiaScreen(
                     when (state.prefs.activeTab) {
                         ActiveTab.SALLES -> {
                             val clamped = state.nowMin.coerceIn(
-                                DystopiaSchedule.T0.toDouble(),
-                                DystopiaSchedule.AXIS_END.toDouble(),
+                                state.bounds.axisStartMin.toDouble(),
+                                state.bounds.axisEndMin.toDouble(),
                             )
-                            val yDp = DystopiaSchedule.timelineYDp(clamped)
+                            val yDp = state.bounds.yDp(clamped)
                             val offsetPx = with(density) { (yDp - 140f).coerceAtLeast(0f).dp.roundToPx() }
                             if (event.smooth) {
                                 listState.animateScrollToItem(index = 2, scrollOffset = offsetPx)
@@ -219,7 +188,7 @@ fun DystopiaScreen(
                                     (item is SelectionListItem.SlotRow && item.isLive)
                             }
                             if (targetIdx >= 0) {
-                                val listIndex = 2 + targetIdx
+                                val listIndex = 3 + targetIdx
                                 if (event.smooth) {
                                     listState.animateScrollToItem(index = listIndex, scrollOffset = -80)
                                 } else {
@@ -233,20 +202,14 @@ fun DystopiaScreen(
                                 }
                             }
                         }
-                        ActiveTab.PLAN -> {
-                            if (event.smooth) {
-                                listState.animateScrollToItem(index = 2)
-                            } else {
-                                listState.scrollToItem(index = 2)
-                            }
-                        }
                     }
                 }
                 is DystopiaEvent.ScrollToSlot -> {
                     delay(60L)
-                    val slot = DystopiaSchedule.allSlots.firstOrNull { it.id == event.slotId }
+                    val state = viewModel.uiState.value
+                    val slot = state.selectedDay.slots.firstOrNull { it.id == event.slotId }
                     if (slot != null) {
-                        val yDp = DystopiaSchedule.timelineYDp(slot.startMin)
+                        val yDp = state.bounds.yDp(slot.startMin)
                         val offsetPx = with(density) { (yDp - 140f).coerceAtLeast(0f).dp.roundToPx() }
                         listState.animateScrollToItem(index = 2, scrollOffset = offsetPx)
                     }
@@ -304,33 +267,50 @@ fun DystopiaScreen(
                     // Index 0: Poster Hero
                     item(key = "hero") {
                         HeroSection(
+                            activeEvent = uiState.activeEvent,
                             selectedDay = uiState.selectedDay,
+                            bounds = uiState.bounds,
                             phase = uiState.phase,
                             nowMin = uiState.nowMin,
                             clockText = uiState.clockText,
+                            eventCount = uiState.library.events.size,
+                            onOpenTimetableManager = { viewModel.openEditor(EditorModal.TimetableManager) },
                         )
                     }
 
-                    // Index 1: Sticky Top Bar + Sticky Stage Headers (when on Salles tab)
+                    // Index 1: Sticky Top Bar + Sticky Stage Headers
                     stickyHeader(key = "sticky_bar_and_stages") {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             StickyToolBar(
                                 activeTab = uiState.prefs.activeTab,
+                                days = uiState.activeEvent.days,
                                 selectedDay = uiState.selectedDay,
-                                liveDay = uiState.liveDay,
+                                liveDayId = uiState.liveDayId,
                                 clockText = uiState.clockText,
                                 isSimulated = uiState.isSimulated,
                                 alertsEnabled = uiState.prefs.alertsEnabled,
-                                hasLiveLocation = projectedLocation != null,
-                                isOnSiteLocation = projectedLocation?.isOnSite == true,
+                                editMode = uiState.editMode,
+                                searchVisible = uiState.searchVisible,
+                                searchQuery = uiState.searchQuery,
                                 onSelectTab = viewModel::setActiveTab,
                                 onSelectDay = viewModel::selectDay,
+                                onToggleEditMode = viewModel::toggleEditMode,
+                                onToggleSearch = viewModel::toggleSearch,
+                                onSearchQueryChange = viewModel::setSearchQuery,
+                                onEditDay = { day -> viewModel.openEditor(EditorModal.DayEditor(day)) },
+                                onAddDay = { viewModel.openEditor(EditorModal.DayEditor(null)) },
                                 onOpenSettings = viewModel::openSettings,
                             )
                             if (uiState.prefs.activeTab == ActiveTab.SALLES) {
                                 StickyStageHeaders(
+                                    stages = uiState.selectedDay.stages,
+                                    bounds = uiState.bounds,
                                     phase = uiState.phase,
-                                    onAirMain = uiState.onAirMain,
+                                    onAirByStageId = uiState.onAirByStageId,
+                                    editMode = uiState.editMode,
+                                    horizontalScrollState = horizontalScrollState,
+                                    onEditStage = { stage -> viewModel.openEditor(EditorModal.StageEditor(stage)) },
+                                    onAddStage = { viewModel.openEditor(EditorModal.StageEditor(null)) },
                                 )
                             }
                         }
@@ -340,12 +320,32 @@ fun DystopiaScreen(
                     when (uiState.prefs.activeTab) {
                         ActiveTab.SALLES -> {
                             item(key = "timeline") {
+                                val defaultStageId = uiState.selectedDay.stages.firstOrNull()?.id ?: ""
                                 TimelineView(
                                     selectedDay = uiState.selectedDay,
+                                    bounds = uiState.bounds,
                                     nowMin = uiState.nowMin,
                                     favIds = uiState.favIds,
+                                    editMode = uiState.editMode,
+                                    searchQuery = uiState.searchQuery,
                                     flashingSlotId = uiState.flashingSlotId,
+                                    horizontalScrollState = horizontalScrollState,
                                     onToggleFav = viewModel::toggleFavorite,
+                                    onEditSlot = { slot ->
+                                        viewModel.openEditor(EditorModal.SlotEditor(slot, slot.stageId))
+                                    },
+                                    onAddSlot = { stageId ->
+                                        viewModel.openEditor(EditorModal.SlotEditor(null, stageId))
+                                    },
+                                    onBulkImport = { stageId ->
+                                        viewModel.openEditor(EditorModal.BulkImport(stageId))
+                                    },
+                                    onAddStage = {
+                                        viewModel.openEditor(EditorModal.StageEditor(null))
+                                    },
+                                    onAddDay = {
+                                        viewModel.openEditor(EditorModal.DayEditor(null))
+                                    },
                                 )
                             }
                         }
@@ -355,6 +355,25 @@ fun DystopiaScreen(
                                     SelectionEmptyState()
                                 }
                             } else {
+                                item(key = "selection_summary") {
+                                    val copiedMsg = stringResource(R.string.toast_selection_copied)
+                                    val selectedCount = uiState.selectionItems.count { it is SelectionListItem.SlotRow }
+                                    SelectionSummaryHeader(
+                                        setCount = selectedCount,
+                                        totalMinutes = uiState.selectionTotalMin,
+                                        conflictCount = uiState.selectionConflictCount,
+                                        onCopy = {
+                                            val text = viewModel.getSelectionShareText()
+                                            if (text.isNotEmpty()) copyToClipboard(text, copiedMsg)
+                                        },
+                                        onShare = {
+                                            val text = viewModel.getSelectionShareText()
+                                            if (text.isNotEmpty()) {
+                                                shareText(text, "${uiState.activeEvent.title} · ${uiState.selectedDay.shortLabel}")
+                                            }
+                                        },
+                                    )
+                                }
                                 itemsIndexed(
                                     items = uiState.selectionItems,
                                     key = { _, it -> it.stableKey },
@@ -364,16 +383,6 @@ fun DystopiaScreen(
                                         isFirst = index == 0,
                                     )
                                 }
-                            }
-                        }
-                        ActiveTab.PLAN -> {
-                            item(key = "festival_map") {
-                                FestivalMapView(
-                                    locationGranted = locationGranted,
-                                    locationDeniedBefore = locationDeniedBefore,
-                                    projectedLocation = projectedLocation,
-                                    onRequestLocationPermission = requestLocationPermission,
-                                )
                             }
                         }
                     }
@@ -412,6 +421,7 @@ fun DystopiaScreen(
         BottomNextArtistBar(
             scope = uiState.prefs.scope,
             phase = uiState.phase,
+            bounds = uiState.bounds,
             nowMin = uiState.nowMin,
             nextSlot = uiState.nextSlot,
             concurrentCount = uiState.nextConcurrentCount,
@@ -441,9 +451,11 @@ fun DystopiaScreen(
             simHour = uiState.simHour,
             simMinute = uiState.simMinute,
             onDismiss = viewModel::closeSettings,
+            onOpenTimetableManager = { viewModel.openEditor(EditorModal.TimetableManager) },
             onAlertsChanged = viewModel::setAlertsEnabled,
             onScopeChanged = viewModel::setScope,
             onLeadChanged = viewModel::setLeadMinutes,
+            onTimezoneChanged = viewModel::setUseLocalTimezone,
             onRequestNotificationPermission = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notifDeniedBefore && !notifGranted) {
                     notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -461,7 +473,121 @@ fun DystopiaScreen(
             onSimTimeChanged = viewModel::updateSimTimeInput,
             onApplySimulation = { viewModel.applySimulation() },
             onUseRealTime = viewModel::clearSimulation,
-            onResetFavorites = viewModel::resetDefaultFavorites,
+            onSelectAllDay = viewModel::selectAllInCurrentDay,
         )
+    }
+
+    // Generic Timetable / Night / Stage / Set Editor Modals
+    when (val modal = uiState.editorModal) {
+        EditorModal.None -> Unit
+        EditorModal.TimetableManager -> {
+            TimetableManagerDialog(
+                library = uiState.library,
+                onDismiss = viewModel::closeEditor,
+                onSelectEvent = viewModel::selectEvent,
+                onNewEvent = { viewModel.openEditor(EditorModal.EventMeta(isCreating = true)) },
+                onEditCurrentEvent = { viewModel.openEditor(EditorModal.EventMeta(isCreating = false)) },
+                onDuplicateCurrentEvent = viewModel::duplicateActiveEvent,
+                onDeleteEvent = viewModel::deleteEvent,
+                onOpenJsonTransfer = { viewModel.openEditor(EditorModal.JsonTransfer) },
+            )
+        }
+        is EditorModal.EventMeta -> {
+            EventMetaDialog(
+                isCreating = modal.isCreating,
+                initialEvent = uiState.activeEvent,
+                onDismiss = viewModel::closeEditor,
+                onCreate = viewModel::createNewEvent,
+                onSaveEdit = viewModel::updateActiveEventMeta,
+            )
+        }
+        is EditorModal.DayEditor -> {
+            DayEditorDialog(
+                existingDay = modal.day,
+                canDelete = uiState.activeEvent.days.size > 1,
+                defaultBaseDay = uiState.selectedDay,
+                onDismiss = viewModel::closeEditor,
+                onSave = { year, month, dayOfMonth, customTitle, customShort ->
+                    viewModel.saveDay(
+                        existingDayId = modal.day?.id,
+                        year = year,
+                        month = month,
+                        dayOfMonth = dayOfMonth,
+                        customTitle = customTitle,
+                        customShort = customShort,
+                    )
+                },
+                onDelete = viewModel::deleteDay,
+            )
+        }
+        is EditorModal.StageEditor -> {
+            val stages = uiState.selectedDay.stages
+            val idx = modal.stage?.let { s -> stages.indexOfFirst { it.id == s.id } } ?: -1
+            StageEditorDialog(
+                existingStage = modal.stage,
+                canMoveLeft = idx > 0,
+                canMoveRight = idx in 0 until (stages.size - 1),
+                canDelete = stages.size > 1,
+                onDismiss = viewModel::closeEditor,
+                onSave = { name, color ->
+                    viewModel.saveStage(
+                        existingStageId = modal.stage?.id,
+                        name = name,
+                        color = color,
+                    )
+                },
+                onMove = { delta ->
+                    modal.stage?.let { viewModel.moveStage(it.id, delta) }
+                },
+                onDelete = viewModel::deleteStage,
+            )
+        }
+        is EditorModal.SlotEditor -> {
+            SlotEditorDialog(
+                existingSlot = modal.slot,
+                day = uiState.selectedDay,
+                defaultStageId = modal.defaultStageId,
+                isFavorite = modal.slot?.id?.let { it in uiState.favIds } ?: true,
+                onDismiss = viewModel::closeEditor,
+                onSave = { stageId, name, startHhmm, endHhmm, sub, addToFav ->
+                    viewModel.saveSlot(
+                        existingSlotId = modal.slot?.id,
+                        stageId = stageId,
+                        name = name,
+                        startHhmm = startHhmm,
+                        endHhmm = endHhmm,
+                        sub = sub,
+                        addToFavorites = addToFav,
+                    )
+                },
+                onDelete = viewModel::deleteSlot,
+            )
+        }
+        is EditorModal.BulkImport -> {
+            val emptyMsg = stringResource(R.string.toast_bulk_empty)
+            BulkImportDialog(
+                day = uiState.selectedDay,
+                defaultStageId = modal.defaultStageId,
+                onDismiss = viewModel::closeEditor,
+                onImport = { rawText, stageId, addToFav ->
+                    val count = viewModel.bulkImportSlots(rawText, stageId, addToFav)
+                    if (count == 0) viewModel.notifyMessage(emptyMsg)
+                },
+            )
+        }
+        EditorModal.JsonTransfer -> {
+            val jsonCopiedMsg = stringResource(R.string.toast_json_copied)
+            val invalidJsonMsg = stringResource(R.string.toast_import_invalid)
+            JsonTransferDialog(
+                exportedJson = viewModel.exportActiveEventJson(),
+                onDismiss = viewModel::closeEditor,
+                onCopyJson = { json -> copyToClipboard(json, jsonCopiedMsg) },
+                onShareJson = { json -> shareText(json, "${uiState.activeEvent.title}.json") },
+                onImportJson = { json ->
+                    val count = viewModel.importEventsFromJson(json)
+                    if (count == 0) viewModel.notifyMessage(invalidJsonMsg)
+                },
+            )
+        }
     }
 }

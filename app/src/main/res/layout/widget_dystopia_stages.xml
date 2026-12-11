@@ -19,6 +19,7 @@
         android:paddingBottom="6dp">
 
         <TextView
+            android:id="@+id/stages_header_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
@@ -117,6 +118,7 @@
                 android:src="@drawable/ic_widget_star" />
 
             <TextView
+                android:id="@+id/hard_stage_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
@@ -242,6 +244,7 @@
                 android:visibility="gone" />
 
             <TextView
+                android:id="@+id/techno_stage_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"

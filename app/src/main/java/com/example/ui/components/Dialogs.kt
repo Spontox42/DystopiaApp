@@ -114,7 +114,7 @@ fun AlertOverlayDialog(
                         modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
                     )
                     Text(
-                        text = "${DystopiaSchedule.formatTime(slot.startMin)} · ${slot.stage.label}",
+                        text = "${DystopiaSchedule.formatTime(slot.startMin)} · ${slot.stageName}",
                         style = TextStyle(
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
@@ -192,16 +192,18 @@ fun SettingsOverlayDialog(
     simHour: Int,
     simMinute: Int,
     onDismiss: () -> Unit,
+    onOpenTimetableManager: () -> Unit,
     onAlertsChanged: (Boolean) -> Unit,
     onScopeChanged: (AlertScope) -> Unit,
     onLeadChanged: (Int) -> Unit,
+    onTimezoneChanged: (Boolean) -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onKeepScreenOnChanged: (Boolean) -> Unit,
     onTestAlert: () -> Unit,
     onSimTimeChanged: (Int, Int) -> Unit,
     onApplySimulation: () -> Unit,
     onUseRealTime: () -> Unit,
-    onResetFavorites: () -> Unit,
+    onSelectAllDay: () -> Unit,
 ) {
     var leadDropdownExpanded by remember { mutableStateOf(false) }
     var simExpanded by remember { mutableStateOf(false) }
@@ -280,8 +282,17 @@ fun SettingsOverlayDialog(
                         }
                     }
 
-                    // Checkbox: Prévenir avant chaque set
                     Spacer(modifier = Modifier.height(10.dp))
+                    PaperActionButton(
+                        label = stringResource(R.string.settings_manage_timetables),
+                        primary = true,
+                        onClick = onOpenTimetableManager,
+                        testTag = "settings_manage_timetables_btn",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    // Checkbox: Prévenir avant chaque set
+                    Spacer(modifier = Modifier.height(12.dp))
                     PaperCheckboxRow(
                         label = stringResource(R.string.settings_alerts_label),
                         checked = prefs.alertsEnabled,
@@ -510,12 +521,35 @@ fun SettingsOverlayDialog(
                         }
                     }
 
-                    // Reset default favorites
+                    // Fuseau horaire
+                    Spacer(modifier = Modifier.height(16.dp))
+                    FieldLabel(stringResource(R.string.settings_timezone_label))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PaperActionButton(
+                            label = stringResource(R.string.settings_tz_local),
+                            primary = prefs.useLocalTimezone,
+                            onClick = { onTimezoneChanged(true) },
+                            testTag = "settings_tz_local",
+                            modifier = Modifier.weight(1f),
+                        )
+                        PaperActionButton(
+                            label = stringResource(R.string.settings_tz_paris),
+                            primary = !prefs.useLocalTimezone,
+                            onClick = { onTimezoneChanged(false) },
+                            testTag = "settings_tz_paris",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    // Select all sets in current night
                     Spacer(modifier = Modifier.height(14.dp))
                     PaperActionButton(
-                        label = stringResource(R.string.settings_reset),
+                        label = stringResource(R.string.settings_select_all_day),
                         primary = false,
-                        onClick = onResetFavorites,
+                        onClick = onSelectAllDay,
                         testTag = "settings_reset_button",
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -589,7 +623,7 @@ fun SettingsOverlayDialog(
 }
 
 @Composable
-private fun PaperModalCard(
+internal fun PaperModalCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -614,7 +648,7 @@ private fun PaperModalCard(
 }
 
 @Composable
-private fun FieldLabel(text: String) {
+internal fun FieldLabel(text: String) {
     Text(
         text = text.uppercase(),
         style = TextStyle(
@@ -629,7 +663,7 @@ private fun FieldLabel(text: String) {
 }
 
 @Composable
-private fun PaperCheckboxRow(
+internal fun PaperCheckboxRow(
     label: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
@@ -668,7 +702,7 @@ private fun PaperCheckboxRow(
 }
 
 @Composable
-private fun PaperActionButton(
+internal fun PaperActionButton(
     label: String,
     primary: Boolean,
     onClick: () -> Unit,

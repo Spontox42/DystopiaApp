@@ -42,6 +42,127 @@ import com.example.ui.theme.DystopiaPalette
 import com.example.ui.theme.InterFontFamily
 import kotlin.math.max
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+
+@Composable
+fun SelectionSummaryHeader(
+    setCount: Int,
+    totalMinutes: Int,
+    conflictCount: Int,
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val durationText = DystopiaSchedule.formatDurationHuman(totalMinutes)
+    val summaryText = if (setCount == 1) {
+        stringResource(R.string.selection_summary_one_format, durationText)
+    } else {
+        stringResource(R.string.selection_summary_format, setCount, durationText)
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = summaryText,
+            style = TextStyle(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.5.sp,
+                color = DystopiaPalette.Dim,
+                fontFeatureSettings = "tnum",
+            ),
+        )
+        if (conflictCount > 0) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(DystopiaPalette.Now)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = if (conflictCount == 1) {
+                        stringResource(R.string.selection_conflict_one)
+                    } else {
+                        stringResource(R.string.selection_conflict_plural, conflictCount)
+                    },
+                    style = TextStyle(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 10.sp,
+                        color = DystopiaPalette.NowInk,
+                    ),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(DystopiaPalette.TabTrack)
+                .border(1.dp, DystopiaPalette.Line, RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button, onClick = onCopy)
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.ContentCopy,
+                contentDescription = stringResource(R.string.selection_copy),
+                tint = DystopiaPalette.Ink,
+                modifier = Modifier.size(13.dp),
+            )
+            Text(
+                text = stringResource(R.string.selection_copy),
+                style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.5.sp,
+                    color = DystopiaPalette.Ink,
+                ),
+            )
+        }
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(DystopiaPalette.TabTrack)
+                .border(1.dp, DystopiaPalette.Line, RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button, onClick = onShare)
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Share,
+                contentDescription = stringResource(R.string.selection_share),
+                tint = DystopiaPalette.Lime,
+                modifier = Modifier.size(13.dp),
+            )
+            Text(
+                text = stringResource(R.string.selection_share),
+                style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.5.sp,
+                    color = DystopiaPalette.Lime,
+                ),
+            )
+        }
+    }
+}
+
 @Composable
 fun SelectionEmptyState(modifier: Modifier = Modifier) {
     Text(
@@ -70,7 +191,7 @@ fun SelectionListItemRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(top = if (isFirst) 14.dp else 10.dp),
+            .padding(top = if (isFirst) 10.dp else 10.dp),
     ) {
         when (item) {
             is SelectionListItem.SlotRow -> SelectionSlotCard(item = item)
@@ -86,6 +207,8 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
     val shape = RoundedCornerShape(14.dp)
     val startText = DystopiaSchedule.formatTime(slot.startMin)
     val endText = DystopiaSchedule.formatTime(slot.endMin)
+    val stageLeaf = Color(slot.stageColor.leafHex)
+    val stageAccent = Color(slot.stageColor.accentHex)
 
     Box(
         modifier = Modifier
@@ -97,8 +220,8 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                     Modifier.shadow(
                         elevation = 12.dp,
                         shape = shape,
-                        ambientColor = DystopiaPalette.LimeGlow,
-                        spotColor = DystopiaPalette.LimeGlow,
+                        ambientColor = stageAccent.copy(alpha = 0.5f),
+                        spotColor = stageAccent.copy(alpha = 0.5f),
                     )
                 } else {
                     Modifier
@@ -107,10 +230,10 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
             .clip(shape)
             .background(DystopiaPalette.Paper)
             .then(
-                if (item.isLive) {
-                    Modifier.border(2.dp, DystopiaPalette.Lime, shape)
-                } else {
-                    Modifier
+                when {
+                    item.isLive -> Modifier.border(2.dp, stageAccent, shape)
+                    item.hasConflict -> Modifier.border(1.5.dp, DystopiaPalette.Now, shape)
+                    else -> Modifier
                 },
             ),
     ) {
@@ -122,7 +245,10 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(modifier = Modifier.padding(end = 14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Text(
                         text = "$startText – $endText",
                         style = TextStyle(
@@ -135,11 +261,10 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                         maxLines = 1,
                     )
                     if (item.isLive) {
-                        Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(DystopiaPalette.Lime)
+                                .background(stageAccent)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
                             Text(
@@ -154,15 +279,34 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                             )
                         }
                     }
+                    if (item.hasConflict) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(DystopiaPalette.Now)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.badge_conflict),
+                                style = TextStyle(
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 8.5.sp,
+                                    letterSpacing = 0.6.sp,
+                                    color = DystopiaPalette.NowInk,
+                                ),
+                            )
+                        }
+                    }
                 }
                 Text(
-                    text = slot.stage.label.uppercase(),
+                    text = slot.stageName.uppercase(),
                     style = TextStyle(
                         fontFamily = AntonFontFamily,
                         fontWeight = FontWeight.Normal,
                         fontSize = 13.sp,
                         letterSpacing = 0.8.sp,
-                        color = DystopiaPalette.PaperStageLabel,
+                        color = stageLeaf,
                     ),
                     maxLines = 1,
                     modifier = Modifier.padding(top = 2.dp),
@@ -206,7 +350,7 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                     .align(Alignment.BottomStart)
                     .fillMaxWidth(item.progress)
                     .height(4.dp)
-                    .background(DystopiaPalette.Leaf),
+                    .background(stageLeaf),
             )
         }
     }

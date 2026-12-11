@@ -9,12 +9,18 @@ import com.example.model.ActiveTab
 import com.example.model.AlertScope
 import com.example.model.DystopiaPrefs
 import com.example.model.DystopiaSchedule
+import com.example.model.EventDay
 import com.example.model.EventPhase
-import com.example.model.FestivalDay
+import com.example.model.EventStage
+import com.example.model.LineupTextParser
+import com.example.model.ScheduleBounds
 import com.example.model.SelectionListItem
 import com.example.model.SimClock
 import com.example.model.Slot
-import com.example.model.Stage
+import com.example.model.StageColor
+import com.example.model.TimetableEvent
+import com.example.model.TimetableJsonCodec
+import com.example.model.TimetableLibrary
 import com.example.widget.DystopiaWidgetCoordinator
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,26 +34,42 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+sealed interface EditorModal {
+    data object None : EditorModal
+    data object TimetableManager : EditorModal
+    data class EventMeta(val isCreating: Boolean) : EditorModal
+    data class DayEditor(val day: EventDay?) : EditorModal
+    data class StageEditor(val stage: EventStage?) : EditorModal
+    data class SlotEditor(val slot: Slot?, val defaultStageId: String) : EditorModal
+    data class BulkImport(val defaultStageId: String) : EditorModal
+    data object JsonTransfer : EditorModal
+}
+
 data class DystopiaUiState(
-    val selectedDay: FestivalDay = DystopiaSchedule.defaultFestivalDay(),
-    val liveDay: FestivalDay? = null,
-    val nowMin: Double = DystopiaSchedule.currentParisEventMinutes(DystopiaSchedule.defaultFestivalDay()),
-    val phase: EventPhase = DystopiaSchedule.phaseFor(
-        DystopiaSchedule.currentParisEventMinutes(DystopiaSchedule.defaultFestivalDay()),
-    ),
-    val clockText: String = DystopiaSchedule.formatTime(
-        DystopiaSchedule.currentParisEventMinutes(DystopiaSchedule.defaultFestivalDay()),
-    ),
+    val library: TimetableLibrary = DystopiaSchedule.createDefaultLibrary(),
+    val activeEvent: TimetableEvent = library.activeEvent,
+    val selectedDay: EventDay = activeEvent.days.first(),
+    val bounds: ScheduleBounds = DystopiaSchedule.boundsFor(selectedDay),
+    val liveDayId: String? = null,
+    val nowMin: Double = DystopiaSchedule.currentEventMinutes(selectedDay, useLocalTimezone = true),
+    val phase: EventPhase = DystopiaSchedule.phaseFor(nowMin, bounds),
+    val clockText: String = DystopiaSchedule.formatTime(nowMin),
     val isSimulated: Boolean = false,
-    val favIds: Set<String> = DystopiaSchedule.defaultFavIds,
+    val favIds: Set<String> = DystopiaSchedule.defaultFavIdsForEvent(activeEvent),
     val prefs: DystopiaPrefs = DystopiaPrefs(),
-    val onAirMain: Slot? = null,
+    val onAirByStageId: Map<String, Slot?> = emptyMap(),
     val nextSlot: Slot? = null,
     val nextConcurrentCount: Int = 0,
     val selectionItems: List<SelectionListItem> = emptyList(),
+    val selectionTotalMin: Int = 0,
+    val selectionConflictCount: Int = 0,
+    val editMode: Boolean = false,
+    val searchVisible: Boolean = false,
+    val searchQuery: String = "",
     val activeAlert: Slot? = null,
     val queuedAlertsCount: Int = 0,
     val settingsOpen: Boolean = false,
+    val editorModal: EditorModal = EditorModal.None,
     val flashingSlotId: String? = null,
     val toastMessage: String? = null,
     val simHour: Int = 20,
@@ -64,20 +86,25 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     private val appContext = application.applicationContext
     private val repository = DystopiaPreferencesRepository(appContext)
 
-    private var selectedDay: FestivalDay = DystopiaSchedule.defaultFestivalDay()
-    private var favIds: Set<String> = DystopiaSchedule.defaultFavIds
+    private var library: TimetableLibrary = DystopiaSchedule.createDefaultLibrary()
+    private var selectedDayId: String = library.activeEvent.days.first().id
+    private var favIds: Set<String> = DystopiaSchedule.defaultFavIdsForEvent(library.activeEvent)
     private var prefs: DystopiaPrefs = DystopiaPrefs()
     private var alertedIds: MutableSet<String> = mutableSetOf()
     private var simClock: SimClock? = null
     private val alertQueue: ArrayDeque<Slot> = ArrayDeque()
     private var activeAlert: Slot? = null
     private var settingsOpen: Boolean = false
+    private var editorModal: EditorModal = EditorModal.None
+    private var editMode: Boolean = false
+    private var searchVisible: Boolean = false
+    private var searchQuery: String = ""
     private var flashingSlotId: String? = null
     private var toastMessage: String? = null
     private var simHour: Int = 20
     private var simMinute: Int = 45
     private var pendingDeepLinkTab: ActiveTab? = null
-    private var pendingDeepLinkDay: FestivalDay? = null
+    private var pendingDeepLinkDayId: String? = null
     private var initialLoadComplete: Boolean = false
 
     private var toastJob: Job? = null
@@ -92,27 +119,33 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     init {
         viewModelScope.launch {
             val stored = repository.storedData.first()
+            library = stored.library
             favIds = stored.favIds
-            val deepLinkTab = pendingDeepLinkTab
-            val deepLinkDay = pendingDeepLinkDay
-            if (deepLinkDay != null) {
-                selectedDay = deepLinkDay
-                pendingDeepLinkDay = null
-            }
-            prefs = if (deepLinkTab != null) {
-                stored.prefs.copy(activeTab = deepLinkTab)
-            } else {
-                stored.prefs
-            }
+            prefs = stored.prefs
             alertedIds = stored.alertedIds.toMutableSet()
-            initialLoadComplete = true
+
+            val activeEvent = library.activeEvent
+            val deepLinkDayId = pendingDeepLinkDayId
+            selectedDayId = if (deepLinkDayId != null && activeEvent.days.any { it.id == deepLinkDayId }) {
+                pendingDeepLinkDayId = null
+                deepLinkDayId
+            } else {
+                DystopiaSchedule.defaultDayFor(activeEvent, prefs.useLocalTimezone).id
+            }
+
+            val deepLinkTab = pendingDeepLinkTab
             if (deepLinkTab != null) {
+                prefs = prefs.copy(activeTab = deepLinkTab)
                 pendingDeepLinkTab = null
                 repository.savePrefs(prefs)
             }
+            initialLoadComplete = true
             refresh(checkForAlerts = true)
-            val n0 = currentMinutes()
-            if (n0 >= DystopiaSchedule.OPEN && n0 < DystopiaSchedule.T1) {
+
+            val day = currentDay()
+            val bounds = DystopiaSchedule.boundsFor(day)
+            val n0 = currentMinutes(day)
+            if (n0 >= bounds.openMin && n0 < bounds.closeMin) {
                 _events.tryEmit(DystopiaEvent.ScrollToNow(smooth = false))
             }
             while (isActive) {
@@ -122,48 +155,77 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun currentMinutes(day: FestivalDay = selectedDay): Double =
-        simClock?.currentMinutes() ?: DystopiaSchedule.currentParisEventMinutes(day)
+    private fun currentEvent(): TimetableEvent = library.activeEvent
 
-    private fun activeLiveDay(): FestivalDay? {
+    private fun currentDay(): EventDay = currentEvent().dayById(selectedDayId)
+
+    private fun currentMinutes(day: EventDay = currentDay()): Double =
+        simClock?.currentMinutes() ?: DystopiaSchedule.currentEventMinutes(day, prefs.useLocalTimezone)
+
+    private fun activeLiveDayId(event: TimetableEvent): String? {
         if (simClock != null) {
             val simMin = simClock!!.currentMinutes()
-            return if (DystopiaSchedule.phaseFor(simMin) == EventPhase.LIVE) selectedDay else null
+            val day = currentDay()
+            return if (DystopiaSchedule.phaseFor(simMin, day) == EventPhase.LIVE) day.id else null
         }
-        return FestivalDay.entries.firstOrNull { day ->
-            DystopiaSchedule.phaseFor(DystopiaSchedule.currentParisEventMinutes(day)) == EventPhase.LIVE
-        }
+        return event.days.firstOrNull { day ->
+            DystopiaSchedule.phaseFor(
+                DystopiaSchedule.currentEventMinutes(day, prefs.useLocalTimezone),
+                day,
+            ) == EventPhase.LIVE
+        }?.id
     }
 
     private fun computeState(nowMin: Double): DystopiaUiState {
-        val phase = DystopiaSchedule.phaseFor(nowMin)
-        val daySlots = DystopiaSchedule.slotsFor(selectedDay)
-        val onAirMain = daySlots.firstOrNull {
-            it.stage == Stage.MAIN && nowMin >= it.startMin && nowMin < it.endMin
+        val event = currentEvent()
+        val day = event.dayById(selectedDayId)
+        selectedDayId = day.id
+        val bounds = DystopiaSchedule.boundsFor(day)
+        val phase = DystopiaSchedule.phaseFor(nowMin, bounds)
+
+        val onAirByStageId = day.stages.associate { stage ->
+            stage.id to day.slots.firstOrNull {
+                it.stageId == stage.id && nowMin >= it.startMin && nowMin < it.endMin
+            }
         }
-        val pool = DystopiaSchedule.poolFor(prefs.scope, favIds, selectedDay)
-        val next = DystopiaSchedule.nextSlot(nowMin, prefs.scope, favIds, selectedDay)
+
+        val pool = DystopiaSchedule.poolFor(prefs.scope, favIds, day)
+        val next = DystopiaSchedule.nextSlot(nowMin, prefs.scope, favIds, day)
         val sameStartCount = if (next != null) {
             pool.count { it.startMin == next.startMin && it.id != next.id }
         } else {
             0
         }
+
+        val selectedDaySlots = day.slots.filter { it.id in favIds }
+        val conflictIds = DystopiaSchedule.findConflictingSlotIds(selectedDaySlots)
+        val totalSelectedMin = selectedDaySlots.sumOf { it.durationMin }
+
         return DystopiaUiState(
-            selectedDay = selectedDay,
-            liveDay = activeLiveDay(),
+            library = library,
+            activeEvent = event,
+            selectedDay = day,
+            bounds = bounds,
+            liveDayId = activeLiveDayId(event),
             nowMin = nowMin,
             phase = phase,
             clockText = DystopiaSchedule.formatTime(nowMin),
             isSimulated = simClock != null,
             favIds = favIds,
             prefs = prefs,
-            onAirMain = onAirMain,
+            onAirByStageId = onAirByStageId,
             nextSlot = next,
             nextConcurrentCount = sameStartCount,
-            selectionItems = DystopiaSchedule.buildSelectionItems(favIds, nowMin, selectedDay),
+            selectionItems = DystopiaSchedule.buildSelectionItems(favIds, nowMin, day),
+            selectionTotalMin = totalSelectedMin,
+            selectionConflictCount = conflictIds.size,
+            editMode = editMode,
+            searchVisible = searchVisible,
+            searchQuery = searchQuery,
             activeAlert = activeAlert,
             queuedAlertsCount = alertQueue.size,
             settingsOpen = settingsOpen,
+            editorModal = editorModal,
             flashingSlotId = flashingSlotId,
             toastMessage = toastMessage,
             simHour = simHour,
@@ -175,12 +237,14 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         refresh(checkForAlerts = true)
     }
 
-    fun selectDay(day: FestivalDay) {
-        if (selectedDay == day) return
-        selectedDay = day
+    fun selectDay(dayId: String) {
+        if (selectedDayId == dayId) return
+        val day = currentEvent().days.firstOrNull { it.id == dayId } ?: return
+        selectedDayId = day.id
         refresh(checkForAlerts = false)
+        val bounds = DystopiaSchedule.boundsFor(day)
         val n = currentMinutes(day)
-        if (n >= DystopiaSchedule.OPEN && n < DystopiaSchedule.T1) {
+        if (n >= bounds.openMin && n < bounds.closeMin) {
             _events.tryEmit(DystopiaEvent.ScrollToNow(smooth = false))
         }
     }
@@ -193,9 +257,460 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         _uiState.value = computeState(nowMin)
     }
 
+    private fun persistLibraryAndRefresh(
+        nextLibrary: TimetableLibrary,
+        nextFavs: Set<String> = favIds,
+        syncWidgets: Boolean = true,
+    ) {
+        library = nextLibrary
+        val known = DystopiaSchedule.knownIdsForLibrary(library)
+        favIds = nextFavs.filter { it in known }.toSet()
+        val libSnap = library
+        val favSnap = favIds
+        viewModelScope.launch {
+            repository.saveLibrary(libSnap)
+            repository.saveFavIds(favSnap)
+            if (syncWidgets) {
+                DystopiaWidgetCoordinator.requestUpdateAll(appContext)
+            }
+        }
+        refresh(checkForAlerts = false)
+    }
+
+    private fun updateActiveEvent(transform: (TimetableEvent) -> TimetableEvent) {
+        val updated = transform(currentEvent())
+        val nextEvents = library.events.map { if (it.id == updated.id) updated else it }
+        persistLibraryAndRefresh(library.copy(events = nextEvents))
+    }
+
+    private fun updateSelectedDay(transform: (EventDay) -> EventDay) {
+        val day = currentDay()
+        val updatedDay = transform(day)
+        updateActiveEvent { evt ->
+            evt.copy(days = evt.days.map { if (it.id == day.id) updatedDay else it })
+        }
+    }
+
+    // --- Edit Mode & Search ---
+
+    fun toggleEditMode() {
+        editMode = !editMode
+        if (editMode) {
+            setActiveTab(ActiveTab.SALLES)
+        }
+        refresh(checkForAlerts = false)
+    }
+
+    fun setEditMode(enabled: Boolean) {
+        editMode = enabled
+        refresh(checkForAlerts = false)
+    }
+
+    fun toggleSearch() {
+        searchVisible = !searchVisible
+        if (!searchVisible) searchQuery = ""
+        refresh(checkForAlerts = false)
+    }
+
+    fun setSearchQuery(query: String) {
+        searchQuery = query
+        refresh(checkForAlerts = false)
+    }
+
+    fun openEditor(modal: EditorModal) {
+        editorModal = modal
+        settingsOpen = false
+        refresh(checkForAlerts = false)
+    }
+
+    fun closeEditor() {
+        editorModal = EditorModal.None
+        refresh(checkForAlerts = false)
+    }
+
+    // --- Event / Timetable CRUD ---
+
+    fun selectEvent(eventId: String) {
+        val target = library.events.firstOrNull { it.id == eventId } ?: return
+        val nextLib = library.copy(activeEventId = target.id)
+        selectedDayId = DystopiaSchedule.defaultDayFor(target, prefs.useLocalTimezone).id
+        persistLibraryAndRefresh(nextLib)
+        editorModal = EditorModal.None
+        showToast(appContext.getString(R.string.toast_event_switched_format, target.title))
+        refresh(checkForAlerts = false)
+    }
+
+    fun createNewEvent(
+        title: String,
+        subtitle: String,
+        stageCount: Int,
+        nightCount: Int,
+        year: Int,
+        month: Int,
+        dayOfMonth: Int,
+    ) {
+        val newEvent = DystopiaSchedule.createBlankEvent(
+            title = title,
+            subtitle = subtitle,
+            stageCount = stageCount,
+            nightCount = nightCount,
+            baseYear = year,
+            baseMonth = month,
+            baseDay = dayOfMonth,
+        )
+        val nextLib = library.copy(
+            events = library.events + newEvent,
+            activeEventId = newEvent.id,
+        )
+        selectedDayId = newEvent.days.first().id
+        editMode = true
+        editorModal = EditorModal.None
+        persistLibraryAndRefresh(nextLib)
+        showToast(appContext.getString(R.string.toast_event_created_format, newEvent.title))
+    }
+
+    fun updateActiveEventMeta(title: String, subtitle: String, rulesNote: String) {
+        val cleanTitle = title.trim().ifBlank { currentEvent().title }
+        updateActiveEvent { evt ->
+            evt.copy(
+                title = cleanTitle,
+                subtitle = subtitle.trim(),
+                rulesNote = rulesNote.trim(),
+            )
+        }
+        editorModal = EditorModal.None
+        showToast(appContext.getString(R.string.toast_saved))
+    }
+
+    fun duplicateActiveEvent() {
+        val src = currentEvent()
+        val copiedDays = src.days.map { day ->
+            val newDayId = DystopiaSchedule.newId("day")
+            val stageIdMap = day.stages.associate { it.id to DystopiaSchedule.newId("stg") }
+            val newStages = day.stages.map { it.copy(id = stageIdMap.getValue(it.id)) }
+            val stageMap = newStages.associateBy { it.id }
+            val newSlots = day.slots.map { slot ->
+                val newStageId = stageIdMap[slot.stageId] ?: newStages.first().id
+                val st = stageMap.getValue(newStageId)
+                slot.copy(
+                    id = DystopiaSchedule.newSlotId(newDayId, newStageId, slot.startMin),
+                    dayId = newDayId,
+                    stageId = newStageId,
+                    stageName = st.name,
+                    stageColor = st.color,
+                )
+            }
+            day.copy(id = newDayId, stages = newStages, slots = newSlots)
+        }
+        val copy = src.copy(
+            id = DystopiaSchedule.newId("evt"),
+            title = "${src.title} (copie)",
+            days = copiedDays,
+        )
+        val nextFavs = favIds + DystopiaSchedule.defaultFavIdsForEvent(copy)
+        selectedDayId = copy.days.first().id
+        editorModal = EditorModal.None
+        persistLibraryAndRefresh(
+            nextLibrary = library.copy(events = library.events + copy, activeEventId = copy.id),
+            nextFavs = nextFavs,
+        )
+        showToast(appContext.getString(R.string.toast_event_created_format, copy.title))
+    }
+
+    fun deleteEvent(eventId: String) {
+        val remaining = library.events.filterNot { it.id == eventId }
+        val nextEvents = remaining.ifEmpty {
+            listOf(DystopiaSchedule.createBlankEvent(title = "Mon Événement"))
+        }
+        val nextActive = if (library.activeEventId == eventId) nextEvents.first() else library.activeEvent
+        selectedDayId = DystopiaSchedule.defaultDayFor(nextActive, prefs.useLocalTimezone).id
+        persistLibraryAndRefresh(
+            nextLibrary = TimetableLibrary(events = nextEvents, activeEventId = nextActive.id),
+        )
+        showToast(appContext.getString(R.string.toast_event_deleted))
+    }
+
+    fun exportActiveEventJson(): String =
+        TimetableJsonCodec.encodeEvent(currentEvent(), pretty = true)
+
+    fun importEventsFromJson(rawJson: String): Int {
+        val parsed = TimetableJsonCodec.decodeImportedEvents(rawJson)
+        if (parsed.isEmpty()) return 0
+        // Re-ID imported events to avoid colliding with existing ones
+        val imported = parsed.map { evt ->
+            val newEvtId = DystopiaSchedule.newId("evt")
+            val newDays = evt.days.map { day ->
+                val newDayId = DystopiaSchedule.newId("day")
+                val stageIdMap = day.stages.associate { it.id to DystopiaSchedule.newId("stg") }
+                val newStages = day.stages.map { it.copy(id = stageIdMap.getValue(it.id)) }
+                val stageMap = newStages.associateBy { it.id }
+                val newSlots = day.slots.map { slot ->
+                    val sid = stageIdMap[slot.stageId] ?: newStages.first().id
+                    val st = stageMap.getValue(sid)
+                    slot.copy(
+                        id = DystopiaSchedule.newSlotId(newDayId, sid, slot.startMin),
+                        dayId = newDayId,
+                        stageId = sid,
+                        stageName = st.name,
+                        stageColor = st.color,
+                    )
+                }
+                day.copy(id = newDayId, stages = newStages, slots = newSlots)
+            }
+            evt.copy(id = newEvtId, days = newDays)
+        }
+        val firstImported = imported.first()
+        val importedFavs = imported.flatMap { DystopiaSchedule.defaultFavIdsForEvent(it) }.toSet()
+        selectedDayId = firstImported.days.first().id
+        editorModal = EditorModal.None
+        persistLibraryAndRefresh(
+            nextLibrary = TimetableLibrary(
+                events = library.events + imported,
+                activeEventId = firstImported.id,
+            ),
+            nextFavs = favIds + importedFavs,
+        )
+        showToast(appContext.getString(R.string.toast_import_success_format, imported.size))
+        return imported.size
+    }
+
+    // --- Day / Night CRUD ---
+
+    fun saveDay(
+        existingDayId: String?,
+        year: Int,
+        month: Int,
+        dayOfMonth: Int,
+        customTitle: String,
+        customShort: String,
+    ) {
+        val m = month.coerceIn(1, 12)
+        val d = dayOfMonth.coerceIn(1, 31)
+        val y = year.coerceIn(2020, 2100)
+        val title = customTitle.trim().ifBlank { DystopiaSchedule.formatDateTitle(y, m, d) }
+        val shortLabel = customShort.trim().ifBlank { DystopiaSchedule.formatDateShort(y, m, d) }
+
+        if (existingDayId == null) {
+            val newDayId = DystopiaSchedule.newId("day")
+            val clonedStages = currentDay().stages.map { st ->
+                st.copy(id = DystopiaSchedule.newId("stg"))
+            }.ifEmpty {
+                listOf(EventStage(id = DystopiaSchedule.newId("stg"), name = "Scène principale"))
+            }
+            val newDay = EventDay(
+                id = newDayId,
+                title = title,
+                shortLabel = shortLabel,
+                year = y,
+                month = m,
+                dayOfMonth = d,
+                stages = clonedStages,
+                slots = emptyList(),
+            )
+            updateActiveEvent { evt ->
+                val sortedDays = (evt.days + newDay).sortedBy { it.year * 10000 + it.month * 100 + it.dayOfMonth }
+                evt.copy(days = sortedDays)
+            }
+            selectedDayId = newDayId
+            refresh(checkForAlerts = false)
+            showToast(appContext.getString(R.string.toast_day_added_format, shortLabel))
+        } else {
+            updateActiveEvent { evt ->
+                val updatedDays = evt.days.map { day ->
+                    if (day.id == existingDayId) {
+                        day.copy(
+                            title = title,
+                            shortLabel = shortLabel,
+                            year = y,
+                            month = m,
+                            dayOfMonth = d,
+                        )
+                    } else {
+                        day
+                    }
+                }.sortedBy { it.year * 10000 + it.month * 100 + it.dayOfMonth }
+                evt.copy(days = updatedDays)
+            }
+            showToast(appContext.getString(R.string.toast_saved))
+        }
+        editorModal = EditorModal.None
+    }
+
+    fun deleteDay(dayId: String) {
+        val evt = currentEvent()
+        if (evt.days.size <= 1) {
+            showToast(appContext.getString(R.string.toast_cannot_delete_last_day))
+            return
+        }
+        val nextDays = evt.days.filterNot { it.id == dayId }
+        if (selectedDayId == dayId) {
+            selectedDayId = nextDays.first().id
+        }
+        updateActiveEvent { it.copy(days = nextDays) }
+        editorModal = EditorModal.None
+        showToast(appContext.getString(R.string.toast_day_deleted))
+    }
+
+    // --- Stage CRUD ---
+
+    fun saveStage(existingStageId: String?, name: String, color: StageColor) {
+        val cleanName = name.trim().ifBlank { "Scène" }
+        if (existingStageId == null) {
+            val newStage = EventStage(
+                id = DystopiaSchedule.newId("stg"),
+                name = cleanName,
+                color = color,
+            )
+            updateSelectedDay { day -> day.copy(stages = day.stages + newStage) }
+            showToast(appContext.getString(R.string.toast_stage_added_format, cleanName))
+        } else {
+            updateSelectedDay { day ->
+                val updatedStages = day.stages.map {
+                    if (it.id == existingStageId) it.copy(name = cleanName, color = color) else it
+                }
+                val updatedSlots = day.slots.map { slot ->
+                    if (slot.stageId == existingStageId) {
+                        slot.copy(stageName = cleanName, stageColor = color)
+                    } else {
+                        slot
+                    }
+                }
+                day.copy(stages = updatedStages, slots = updatedSlots)
+            }
+            showToast(appContext.getString(R.string.toast_saved))
+        }
+        editorModal = EditorModal.None
+    }
+
+    fun moveStage(stageId: String, delta: Int) {
+        val day = currentDay()
+        val idx = day.stages.indexOfFirst { it.id == stageId }
+        val target = idx + delta
+        if (idx < 0 || target !in day.stages.indices) return
+        val mutable = day.stages.toMutableList()
+        val item = mutable.removeAt(idx)
+        mutable.add(target, item)
+        updateSelectedDay { it.copy(stages = mutable) }
+    }
+
+    fun deleteStage(stageId: String) {
+        val day = currentDay()
+        if (day.stages.size <= 1) {
+            showToast(appContext.getString(R.string.toast_cannot_delete_last_stage))
+            return
+        }
+        updateSelectedDay { d ->
+            d.copy(
+                stages = d.stages.filterNot { it.id == stageId },
+                slots = d.slots.filterNot { it.stageId == stageId },
+            )
+        }
+        editorModal = EditorModal.None
+        showToast(appContext.getString(R.string.toast_stage_deleted))
+    }
+
+    // --- Slot CRUD ---
+
+    fun saveSlot(
+        existingSlotId: String?,
+        stageId: String,
+        name: String,
+        startHhmm: String,
+        endHhmm: String,
+        sub: String,
+        addToFavorites: Boolean,
+    ) {
+        val day = currentDay()
+        val stage = day.stageById(stageId) ?: day.stages.first()
+        val cleanName = name.trim().ifBlank { return }
+        val (startMin, endMin) = DystopiaSchedule.toSlotMinutes(startHhmm, endHhmm)
+
+        if (existingSlotId == null) {
+            val newSlot = Slot(
+                id = DystopiaSchedule.newSlotId(day.id, stage.id, startMin),
+                dayId = day.id,
+                stageId = stage.id,
+                stageName = stage.name,
+                startMin = startMin,
+                endMin = endMin,
+                name = cleanName,
+                sub = sub.trim(),
+                stageColor = stage.color,
+            )
+            val nextFavs = if (addToFavorites) favIds + newSlot.id else favIds
+            val updatedDay = day.copy(slots = (day.slots + newSlot).sortedBy { it.startMin })
+            val updatedEvt = currentEvent().copy(
+                days = currentEvent().days.map { if (it.id == day.id) updatedDay else it },
+            )
+            persistLibraryAndRefresh(
+                nextLibrary = library.copy(events = library.events.map { if (it.id == updatedEvt.id) updatedEvt else it }),
+                nextFavs = nextFavs,
+            )
+            showToast(appContext.getString(R.string.toast_slot_added_format, cleanName))
+        } else {
+            val updatedSlots = day.slots.map { sl ->
+                if (sl.id == existingSlotId) {
+                    sl.copy(
+                        stageId = stage.id,
+                        stageName = stage.name,
+                        startMin = startMin,
+                        endMin = endMin,
+                        name = cleanName,
+                        sub = sub.trim(),
+                        stageColor = stage.color,
+                    )
+                } else {
+                    sl
+                }
+            }.sortedBy { it.startMin }
+            val nextFavs = if (addToFavorites) favIds + existingSlotId else favIds - existingSlotId
+            val updatedDay = day.copy(slots = updatedSlots)
+            val updatedEvt = currentEvent().copy(
+                days = currentEvent().days.map { if (it.id == day.id) updatedDay else it },
+            )
+            persistLibraryAndRefresh(
+                nextLibrary = library.copy(events = library.events.map { if (it.id == updatedEvt.id) updatedEvt else it }),
+                nextFavs = nextFavs,
+            )
+            showToast(appContext.getString(R.string.toast_saved))
+        }
+        editorModal = EditorModal.None
+    }
+
+    fun deleteSlot(slotId: String) {
+        updateSelectedDay { day ->
+            day.copy(slots = day.slots.filterNot { it.id == slotId })
+        }
+        editorModal = EditorModal.None
+        showToast(appContext.getString(R.string.toast_slot_deleted))
+    }
+
+    fun bulkImportSlots(rawText: String, stageId: String, addToFavorites: Boolean): Int {
+        val day = currentDay()
+        val stage = day.stageById(stageId) ?: day.stages.first()
+        val parsed = LineupTextParser.parse(rawText, day.id, stage)
+        if (parsed.isEmpty()) return 0
+
+        val nextFavs = if (addToFavorites) favIds + parsed.map { it.id } else favIds
+        val updatedDay = day.copy(slots = (day.slots + parsed).sortedBy { it.startMin })
+        val updatedEvt = currentEvent().copy(
+            days = currentEvent().days.map { if (it.id == day.id) updatedDay else it },
+        )
+        persistLibraryAndRefresh(
+            nextLibrary = library.copy(events = library.events.map { if (it.id == updatedEvt.id) updatedEvt else it }),
+            nextFavs = nextFavs,
+        )
+        editorModal = EditorModal.None
+        showToast(appContext.getString(R.string.toast_bulk_added_format, parsed.size))
+        return parsed.size
+    }
+
+    // --- Alerts, Favorites, Navigation & Settings ---
+
     private fun checkAlerts(nowMin: Double) {
         if (!prefs.alertsEnabled) return
-        val pool = DystopiaSchedule.poolFor(prefs.scope, favIds, selectedDay)
+        val day = currentDay()
+        val pool = DystopiaSchedule.poolFor(prefs.scope, favIds, day)
         var alertedChanged = false
         for (slot in pool) {
             val diff = slot.startMin - nowMin
@@ -247,17 +762,16 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         refresh(checkForAlerts = false)
     }
 
-    fun openFromWidget(tab: ActiveTab?, day: FestivalDay?) {
-        val normalizedTab = if (tab == ActiveTab.PLAN) ActiveTab.SALLES else tab
+    fun openFromWidget(tab: ActiveTab?, dayId: String?) {
         if (!initialLoadComplete) {
-            if (normalizedTab != null) pendingDeepLinkTab = normalizedTab
-            if (day != null) pendingDeepLinkDay = day
+            if (tab != null) pendingDeepLinkTab = tab
+            if (dayId != null) pendingDeepLinkDayId = dayId
         }
-        if (day != null) {
-            selectedDay = day
+        if (dayId != null && currentEvent().days.any { it.id == dayId }) {
+            selectedDayId = dayId
         }
-        if (normalizedTab != null) {
-            prefs = prefs.copy(activeTab = normalizedTab)
+        if (tab != null) {
+            prefs = prefs.copy(activeTab = tab)
             val snapshot = prefs
             viewModelScope.launch { repository.savePrefs(snapshot) }
         }
@@ -265,9 +779,8 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setActiveTab(tab: ActiveTab) {
-        val normalizedTab = if (tab == ActiveTab.PLAN) ActiveTab.SALLES else tab
-        if (prefs.activeTab == normalizedTab) return
-        prefs = prefs.copy(activeTab = normalizedTab)
+        if (prefs.activeTab == tab) return
+        prefs = prefs.copy(activeTab = tab)
         val snapshot = prefs
         viewModelScope.launch { repository.savePrefs(snapshot) }
         refresh(checkForAlerts = false)
@@ -359,10 +872,25 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         refresh(checkForAlerts = false)
     }
 
+    fun setUseLocalTimezone(useLocal: Boolean) {
+        prefs = prefs.copy(useLocalTimezone = useLocal)
+        val snapshot = prefs
+        viewModelScope.launch {
+            repository.savePrefs(snapshot)
+            DystopiaWidgetCoordinator.requestUpdateAll(appContext)
+        }
+        refresh(checkForAlerts = true)
+    }
+
     fun testAlert() {
         val nowMin = currentMinutes()
-        val slot = DystopiaSchedule.nextSlot(nowMin, prefs.scope, favIds, selectedDay)
-            ?: DystopiaSchedule.slotsFor(selectedDay).first()
+        val day = currentDay()
+        val slot = DystopiaSchedule.nextSlot(nowMin, prefs.scope, favIds, day)
+            ?: day.slots.firstOrNull()
+        if (slot == null) {
+            showToast(appContext.getString(R.string.toast_no_slots_for_alert))
+            return
+        }
         settingsOpen = false
         enqueueAlert(slot, nowMin)
         refresh(checkForAlerts = false)
@@ -395,15 +923,24 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         _events.tryEmit(DystopiaEvent.ScrollToNow(smooth = false))
     }
 
-    fun resetDefaultFavorites() {
-        favIds = DystopiaSchedule.defaultFavIds
-        val snapshot = favIds
+    fun selectAllInCurrentDay() {
+        val day = currentDay()
+        val nextFavs = favIds + day.slots.map { it.id }
+        favIds = nextFavs
         viewModelScope.launch {
-            repository.saveFavIds(snapshot)
+            repository.saveFavIds(nextFavs)
             DystopiaWidgetCoordinator.requestUpdateAll(appContext)
         }
         showToast(appContext.getString(R.string.toast_reset_done))
         refresh(checkForAlerts = true)
+    }
+
+    fun getSelectionShareText(): String =
+        DystopiaSchedule.formatSelectionShareText(currentEvent(), currentDay(), favIds)
+
+    fun notifyMessage(message: String) {
+        showToast(message)
+        refresh(checkForAlerts = false)
     }
 
     private fun showToast(message: String) {

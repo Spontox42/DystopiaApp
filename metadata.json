@@ -1,6 +1,6 @@
 {
   "name": "Timetable Live",
-  "description": "Timetable en direct pour le concert du jeudi 10 décembre (19:45 – 00:15) avec ma sélection, alertes avant chaque set et simulation d'heure.",
+  "description": "Application générique de timetable en direct multi-soirées et multi-scènes : ajout/édition/suppression de programmes, ma sélection, détection de conflits, import texte/JSON, alertes et simulation d'heure.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -2,10 +2,13 @@ package com.example.widget
 
 import com.example.model.AlertScope
 import com.example.model.DystopiaSchedule
+import com.example.model.EventDay
 import com.example.model.EventPhase
-import com.example.model.FestivalDay
+import com.example.model.EventStage
+import com.example.model.ScheduleBounds
 import com.example.model.Slot
-import com.example.model.Stage
+import com.example.model.TimetableEvent
+import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -13,7 +16,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 data class StageWidgetState(
-    val stage: Stage,
+    val stage: EventStage,
     val liveSlot: Slot?,
     val isLiveFavorite: Boolean,
     val liveProgressPercent: Int,
@@ -41,7 +44,10 @@ sealed interface WidgetAgendaItem {
 }
 
 data class DystopiaWidgetSnapshot(
-    val day: FestivalDay,
+    val eventTitle: String,
+    val day: EventDay,
+    val totalDays: Int,
+    val bounds: ScheduleBounds,
     val nowMin: Double,
     val phase: EventPhase,
     val updatedClock: String,
@@ -55,26 +61,37 @@ data class DystopiaWidgetSnapshot(
     val nextIsFavorite: Boolean,
     val nextConcurrentCount: Int,
     val nextCountdownMinutes: Double?,
+    val stageStates: List<StageWidgetState>,
     val mainStage: StageWidgetState,
     val upcomingAgenda: List<WidgetAgendaItem>,
     val nextRefreshDelayMillis: Long?,
 ) {
     companion object {
-        fun resolveWidgetDay(dayKey: String): FestivalDay = when (dayKey) {
-            FestivalDay.THURSDAY.key -> FestivalDay.THURSDAY
-            else -> DystopiaSchedule.defaultFestivalDay()
-        }
+        fun resolveWidgetDay(
+            event: TimetableEvent,
+            dayId: String,
+            useLocalTimezone: Boolean = true,
+        ): EventDay =
+            event.days.firstOrNull { it.id == dayId }
+                ?: DystopiaSchedule.defaultDayFor(event, useLocalTimezone)
 
-        fun toggledDay(current: FestivalDay): FestivalDay = FestivalDay.THURSDAY
+        fun nextWidgetDay(event: TimetableEvent, currentDayId: String): EventDay {
+            if (event.days.size <= 1) return event.days.first()
+            val idx = event.days.indexOfFirst { it.id == currentDayId }
+            val nextIdx = if (idx < 0) 0 else (idx + 1) % event.days.size
+            return event.days[nextIdx]
+        }
 
         fun compute(
             nowMin: Double,
             favIds: Set<String>,
             preferredScope: AlertScope,
-            day: FestivalDay = FestivalDay.THURSDAY,
+            event: TimetableEvent = DystopiaSchedule.createDefaultLibrary().activeEvent,
+            day: EventDay = event.days.first(),
         ): DystopiaWidgetSnapshot {
-            val phase = DystopiaSchedule.phaseFor(nowMin)
-            val daySlots = DystopiaSchedule.slotsFor(day)
+            val bounds = DystopiaSchedule.boundsFor(day)
+            val phase = DystopiaSchedule.phaseFor(nowMin, bounds)
+            val daySlots = day.slots
             val dayFavIds = favIds.filterTo(mutableSetOf()) { id -> daySlots.any { it.id == id } }
             val effectiveScope = if (preferredScope == AlertScope.FAV && dayFavIds.isEmpty()) {
                 AlertScope.ALL
@@ -82,12 +99,18 @@ data class DystopiaWidgetSnapshot(
                 preferredScope
             }
 
-            val mainStage = computeStageState(Stage.MAIN, daySlots, dayFavIds, nowMin, phase)
+            val stageStates = day.stages.map { stage ->
+                computeStageState(stage, daySlots, dayFavIds, nowMin, phase)
+            }
+            val fallbackStage = day.stages.firstOrNull()
+                ?: EventStage(id = "main", name = "Scène principale")
+            val mainStage = stageStates.firstOrNull()
+                ?: computeStageState(fallbackStage, daySlots, dayFavIds, nowMin, phase)
 
             val liveInFav = if (phase == EventPhase.LIVE) {
                 daySlots
                     .filter { it.id in dayFavIds && nowMin >= it.startMin && nowMin < it.endMin }
-                    .sortedWith(compareBy<Slot> { it.startMin }.thenBy { it.stage.key })
+                    .sortedWith(compareBy<Slot> { it.startMin }.thenBy { it.stageName.lowercase(Locale.ROOT) })
                     .firstOrNull()
             } else {
                 null
@@ -96,7 +119,7 @@ data class DystopiaWidgetSnapshot(
             val liveAny = if (phase == EventPhase.LIVE && liveInFav == null) {
                 daySlots
                     .filter { nowMin >= it.startMin && nowMin < it.endMin }
-                    .sortedWith(compareBy<Slot> { it.startMin }.thenBy { it.stage.key })
+                    .sortedWith(compareBy<Slot> { it.startMin }.thenBy { it.stageName.lowercase(Locale.ROOT) })
                     .firstOrNull()
             } else {
                 null
@@ -134,13 +157,17 @@ data class DystopiaWidgetSnapshot(
 
             val refreshDelayMs = computeNextRefreshDelayMillis(
                 nowMin = nowMin,
+                bounds = bounds,
                 phase = phase,
-                liveSlots = listOfNotNull(liveSlot, mainStage.liveSlot),
-                nextSlots = listOfNotNull(next, mainStage.nextSlot),
+                liveSlots = (listOfNotNull(liveSlot) + stageStates.mapNotNull { it.liveSlot }).distinctBy { it.id },
+                nextSlots = (listOfNotNull(next) + stageStates.mapNotNull { it.nextSlot }).distinctBy { it.id },
             )
 
             return DystopiaWidgetSnapshot(
+                eventTitle = event.title,
                 day = day,
+                totalDays = event.days.size,
+                bounds = bounds,
                 nowMin = nowMin,
                 phase = phase,
                 updatedClock = DystopiaSchedule.formatTime(nowMin),
@@ -154,6 +181,7 @@ data class DystopiaWidgetSnapshot(
                 nextIsFavorite = next != null && next.id in dayFavIds,
                 nextConcurrentCount = concurrent,
                 nextCountdownMinutes = nextDiff,
+                stageStates = stageStates,
                 mainStage = mainStage,
                 upcomingAgenda = agenda,
                 nextRefreshDelayMillis = refreshDelayMs,
@@ -161,13 +189,13 @@ data class DystopiaWidgetSnapshot(
         }
 
         private fun computeStageState(
-            stage: Stage,
+            stage: EventStage,
             daySlots: List<Slot>,
             dayFavIds: Set<String>,
             nowMin: Double,
             phase: EventPhase,
         ): StageWidgetState {
-            val stageSlots = daySlots.filter { it.stage == stage }.sortedBy { it.startMin }
+            val stageSlots = daySlots.filter { it.stageId == stage.id }.sortedBy { it.startMin }
             val live = if (phase == EventPhase.LIVE) {
                 stageSlots.firstOrNull { nowMin >= it.startMin && nowMin < it.endMin }
             } else {
@@ -200,7 +228,7 @@ data class DystopiaWidgetSnapshot(
         ): List<WidgetAgendaItem> {
             val favSlots = daySlots
                 .filter { it.id in dayFavIds }
-                .sortedWith(compareBy<Slot> { it.startMin }.thenBy { it.stage.key })
+                .sortedWith(compareBy<Slot> { it.startMin }.thenBy { it.stageName.lowercase(Locale.ROOT) })
 
             if (favSlots.isEmpty()) return emptyList()
 
@@ -254,7 +282,6 @@ data class DystopiaWidgetSnapshot(
             return "dans ${floor(diffMinutes / 1440.0).toInt()} j"
         }
 
-        /** Big Weather-style hero value for the Compact Countdown widget (e.g. "42m", "1h20", "2j"). */
         fun formatHeroCountdown(diffMinutes: Double): String {
             if (diffMinutes < 1.0) return "<1m"
             if (diffMinutes < 60.0) return "${ceil(diffMinutes).toInt()}m"
@@ -279,6 +306,7 @@ data class DystopiaWidgetSnapshot(
 
         private fun computeNextRefreshDelayMillis(
             nowMin: Double,
+            bounds: ScheduleBounds,
             phase: EventPhase,
             liveSlots: List<Slot>,
             nextSlots: List<Slot>,
@@ -286,7 +314,7 @@ data class DystopiaWidgetSnapshot(
             return when (phase) {
                 EventPhase.AFTER -> null
                 EventPhase.BEFORE -> {
-                    val minsUntilOpen = (DystopiaSchedule.OPEN - nowMin).coerceAtLeast(1.0)
+                    val minsUntilOpen = (bounds.openMin - nowMin).coerceAtLeast(1.0)
                     val targetMin = min(minsUntilOpen, 30.0)
                     (targetMin * 60_000.0).toLong().coerceAtLeast(60_000L)
                 }
