@@ -49,8 +49,8 @@ import com.example.model.EventPhase
 import com.example.model.ScheduleBounds
 import com.example.model.Slot
 import com.example.ui.theme.AntonFontFamily
-import com.example.ui.theme.DystopiaPalette
 import com.example.ui.theme.InterFontFamily
+import com.example.ui.theme.LocalEventPalette
 
 @Composable
 fun BottomNextArtistBar(
@@ -64,6 +64,7 @@ fun BottomNextArtistBar(
     onScrollToNow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     val kickerText = if (scope == AlertScope.FAV) {
         stringResource(R.string.next_kicker_fav)
     } else {
@@ -97,8 +98,8 @@ fun BottomNextArtistBar(
             .shadow(elevation = 16.dp, shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             .testTag("bottom_next_bar"),
         shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
-        color = DystopiaPalette.Paper,
-        contentColor = DystopiaPalette.PaperInk,
+        color = palette.paper,
+        contentColor = palette.paperInk,
     ) {
         Row(
             modifier = Modifier
@@ -123,14 +124,14 @@ fun BottomNextArtistBar(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 10.5.sp,
                             letterSpacing = 1.05.sp,
-                            color = DystopiaPalette.PaperAccent,
+                            color = palette.paperAccent,
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.drawBehind {
                             val y = size.height + 1.5.dp.toPx()
                             drawLine(
-                                color = DystopiaPalette.PaperAccent,
+                                color = palette.paperAccent,
                                 start = Offset(0f, y),
                                 end = Offset(size.width, y),
                                 strokeWidth = 1.dp.toPx(),
@@ -147,7 +148,7 @@ fun BottomNextArtistBar(
                         fontWeight = FontWeight.Normal,
                         fontSize = 23.sp,
                         lineHeight = 24.sp,
-                        color = DystopiaPalette.PaperInk,
+                        color = palette.paperInk,
                     ),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -162,7 +163,7 @@ fun BottomNextArtistBar(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp,
-                        color = DystopiaPalette.PaperDim,
+                        color = palette.paperDim,
                         fontFeatureSettings = "tnum",
                     ),
                     maxLines = 2,
@@ -179,14 +180,14 @@ fun BottomNextArtistBar(
                     .size(52.dp)
                     .testTag("scroll_now_button")
                     .clip(CircleShape)
-                    .background(DystopiaPalette.Now)
+                    .background(palette.now)
                     .clickable(role = Role.Button, onClick = onScrollToNow),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Filled.MyLocation,
                     contentDescription = nowCd,
-                    tint = DystopiaPalette.NowInk,
+                    tint = palette.nowInk,
                     modifier = Modifier.size(26.dp),
                 )
             }
@@ -199,6 +200,7 @@ fun FloatingToastPill(
     message: String?,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     AnimatedVisibility(
         visible = message != null,
         enter = fadeIn() + slideInVertically { it / 2 },
@@ -211,7 +213,7 @@ fun FloatingToastPill(
                     .padding(horizontal = 16.dp)
                     .shadow(8.dp, RoundedCornerShape(999.dp))
                     .clip(RoundedCornerShape(999.dp))
-                    .background(DystopiaPalette.Ink)
+                    .background(palette.ink)
                     .padding(horizontal = 16.dp, vertical = 9.dp)
                     .testTag("toast_pill"),
             ) {
@@ -221,7 +223,7 @@ fun FloatingToastPill(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp,
-                        color = DystopiaPalette.PaperInk,
+                        color = palette.paperInk,
                     ),
                 )
             }

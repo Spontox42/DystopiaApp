@@ -127,18 +127,37 @@
     <string name="settings_notif_allow">Autoriser</string>
     <string name="settings_wake_label">Garder l\'écran allumé</string>
     <string name="settings_test_alert">Tester l\'alerte</string>
-    <string name="settings_note">L\'alerte s\'affiche dans l\'application et fait vibrer le téléphone. Les notifications du téléphone s\'affichent lorsque l\'application reste ouverte.</string>
+    <string name="settings_note">L\'alerte s\'affiche dans l\'application et fait vibrer le téléphone. Les alarmes en arrière-plan se déclenchent même lorsque l\'application est fermée si les notifications sont autorisées.</string>
     <string name="settings_sim_title">Simuler l\'heure</string>
     <string name="settings_sim_apply">Appliquer</string>
     <string name="settings_sim_real">Heure réelle</string>
     <string name="settings_select_all_day">Tout sélectionner pour cette soirée</string>
 
+    <!-- Auth & Cloud Sync -->
+    <string name="auth_subtitle">Créez, scannez et suivez vos timetables multi-scènes en direct.</string>
+    <string name="auth_feat_sync_title">Synchronisation Cloud</string>
+    <string name="auth_feat_sync_desc">Retrouvez vos programmes sur tous vos appareils et partagez-les par code.</string>
+    <string name="auth_feat_scan_title">Scanner IA d\'affiche</string>
+    <string name="auth_feat_scan_desc">Importez un programme complet depuis une photo ou capture d\'écran.</string>
+    <string name="auth_feat_modes_title">Jour &amp; Nuit sur mesure</string>
+    <string name="auth_feat_modes_desc">Horaires journée ou soirée, multi-scènes et thèmes personnalisés.</string>
+    <string name="auth_feat_alerts_title">Alertes en arrière-plan</string>
+    <string name="auth_feat_alerts_desc">Soyez prévenu avant vos sets favoris même lorsque l\'app est fermée.</string>
+    <string name="auth_sign_in_google">Continuer avec Google</string>
+    <string name="auth_sign_out">Déconnexion</string>
+    <string name="cloud_sync_loading">Synchronisation cloud…</string>
+    <string name="cloud_sync_ok">Synchronisé avec Google</string>
+
+    <!-- Selection & ICS Export -->
+    <string name="selection_export_ics">Calendrier</string>
+
     <!-- Generic Editor Dialog Strings -->
     <string name="manager_title">Mes Timetables</string>
     <string name="manager_new_event">+ Nouveau timetable</string>
+    <string name="manager_scan_poster">Scanner une affiche (IA)</string>
     <string name="manager_edit_current">Modifier infos</string>
     <string name="manager_duplicate">Dupliquer</string>
-    <string name="manager_import_export">Import / Export JSON</string>
+    <string name="manager_import_export">Fichiers, Cloud &amp; .ics</string>
     <string name="editor_save">Enregistrer</string>
     <string name="editor_delete">Supprimer</string>
     <string name="editor_cancel">Annuler</string>
@@ -149,11 +168,16 @@
     <string name="event_field_title">Nom de l\'événement</string>
     <string name="event_field_subtitle">Lieu / sous-titre (optionnel)</string>
     <string name="event_field_rules">Note / infos horaires (optionnel)</string>
+    <string name="event_field_template">Modèle prêt à l\'emploi</string>
+    <string name="event_field_schedule_mode">Plage horaire</string>
+    <string name="event_field_theme">Thème couleur</string>
+    <string name="schedule_mode_overnight">Nuit (12h–12h+)</string>
+    <string name="schedule_mode_daytime">Journée (00h–24h)</string>
     <string name="event_field_stages_count">Nombre de scènes initiales</string>
-    <string name="event_field_nights_count">Nombre de soirées initiales</string>
+    <string name="event_field_nights_count">Nombre de jours / soirées</string>
 
-    <string name="day_editor_new_title">Ajouter une soirée</string>
-    <string name="day_editor_edit_title">Modifier la soirée</string>
+    <string name="day_editor_new_title">Ajouter une journée / soirée</string>
+    <string name="day_editor_edit_title">Modifier la journée / soirée</string>
     <string name="day_field_date">Date (JJ / MM / AAAA)</string>
     <string name="day_field_custom_title">Titre personnalisé (optionnel)</string>
 
@@ -164,7 +188,7 @@
 
     <string name="slot_editor_new_title">Ajouter un set</string>
     <string name="slot_editor_edit_title">Modifier le set</string>
-    <string name="slot_field_artist">Artiste / groupe</string>
+    <string name="slot_field_artist">Artiste / intervenant</string>
     <string name="slot_field_stage">Scène</string>
     <string name="slot_field_start">Début</string>
     <string name="slot_field_end">Fin</string>
@@ -178,12 +202,37 @@
     <string name="bulk_preview_format">%1$d set(s) détecté(s)</string>
     <string name="bulk_import_btn">Importer les sets</string>
 
-    <string name="json_title">Import / Export JSON</string>
+    <string name="json_title">Fichiers, Cloud &amp; Partage</string>
+    <string name="json_files_label">Fichiers locaux (.json &amp; calendrier .ics)</string>
+    <string name="json_save_file">Sauver .json</string>
+    <string name="json_open_file">Ouvrir .json</string>
+    <string name="json_export_ics_all">Journée .ics</string>
+    <string name="json_export_ics_sel">Sélection .ics</string>
+    <string name="json_cloud_share_label">Partage Cloud par code</string>
+    <string name="json_share_generate">Générer un code</string>
+    <string name="json_share_code_ready">Code : %1$s</string>
+    <string name="json_share_code_hint">Code reçu (ex: AB12CD)</string>
+    <string name="json_share_import_btn">Importer code</string>
     <string name="json_export_copy">Copier le JSON</string>
     <string name="json_export_share">Partager le JSON</string>
-    <string name="json_import_hint">Collez ici un JSON exporté pour l\'importer :</string>
+    <string name="json_import_hint">Ou collez ici un JSON exporté :</string>
     <string name="json_import_btn">Importer ce JSON</string>
     <string name="toast_json_copied">JSON copié dans le presse-papiers</string>
+    <string name="toast_file_saved">Fichier enregistré</string>
+    <string name="toast_file_error">Impossible de lire ou d\'enregistrer le fichier</string>
+    <string name="toast_share_code_created_format">Code de partage créé : %1$s</string>
+    <string name="toast_share_error">Impossible de générer le code de partage</string>
+    <string name="toast_share_not_found">Code introuvable ou invalide</string>
+
+    <!-- AI Poster Scanner -->
+    <string name="scan_title">Scanner une affiche (IA)</string>
+    <string name="scan_intro">Choisissez une photo d\'affiche, de flyer ou de programme pour détecter automatiquement les scènes, horaires et artistes.</string>
+    <string name="scan_pick_image">Choisir une image</string>
+    <string name="scan_loading">Analyse de l\'affiche par IA en cours…</string>
+    <string name="scan_retry">Choisir une autre image</string>
+    <string name="scan_preview_summary_format">%1$d jour(s) · %2$d set(s) détecté(s)</string>
+    <string name="scan_confirm_btn">Créer ce timetable</string>
+    <string name="scan_error_generic">Impossible d\'extraire un programme lisible depuis cette image.</string>
 
     <string name="notif_channel_name">Alertes sets</string>
     <string name="notif_channel_desc">Préviens avant le début des artistes</string>
@@ -232,6 +281,7 @@
     <string name="widget_day_chip_format">%1$s ⇄</string>
     <string name="widget_stages_header">En direct</string>
     <string name="widget_stages_count_format">%1$d Scènes</string>
+    <string name="widget_stages_more_format">2/%1$d Scènes</string>
     <string name="widget_stage_up_next_format">Ensuite : %1$s · %2$s</string>
     <string name="widget_stage_up_next_fav_format">Ensuite : ★ %1$s · %2$s</string>
     <string name="widget_stage_first_format">Début %1$s · %2$s</string>

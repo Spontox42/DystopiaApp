@@ -1,0 +1,126 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128;
+    }
+
+    function isValidShareCode(code) {
+      return code is string && code.matches('^[A-Z0-9]{6,12}$');
+    }
+
+    function isValidThemeKey(key) {
+      return key is string && key in ['forest_lime', 'charcoal_red', 'navy_blue', 'obsidian_amber', 'slate_violet'];
+    }
+
+    function isValidScheduleMode(mode) {
+      return mode is string && mode in ['overnight', 'daytime'];
+    }
+
+    function isValidEventPayload(e) {
+      return e is map &&
+        e.title is string && e.title.size() >= 1 && e.title.size() <= 160 &&
+        e.subtitle is string && e.subtitle.size() <= 200 &&
+        e.rulesNote is string && e.rulesNote.size() <= 300 &&
+        isValidThemeKey(e.themeKey) &&
+        isValidScheduleMode(e.scheduleMode) &&
+        e.days is list && e.days.size() >= 1 && e.days.size() <= 31;
+    }
+
+    function isValidUserEvent(d, userId) {
+      return d.keys().hasOnly([
+        'userId', 'title', 'subtitle', 'rulesNote',
+        'themeKey', 'scheduleMode', 'days', 'createdAt', 'updatedAt'
+      ]) &&
+      d.userId is string && d.userId == userId &&
+      isValidEventPayload(d) &&
+      d.createdAt is timestamp && d.createdAt <= request.time &&
+      d.updatedAt is timestamp && d.updatedAt <= request.time;
+    }
+
+    function isValidUserPrefs(d, userId) {
+      return d.keys().hasOnly([
+        'userId', 'activeEventId', 'favIds', 'alertsEnabled',
+        'scope', 'leadMinutes', 'useLocalTimezone', 'keepScreenOn',
+        'createdAt', 'updatedAt'
+      ]) &&
+      d.userId is string && d.userId == userId &&
+      d.activeEventId is string && d.activeEventId.size() <= 128 &&
+      d.favIds is list && d.favIds.size() <= 500 &&
+      d.alertsEnabled is bool &&
+      d.scope is string && d.scope in ['fav', 'all'] &&
+      d.leadMinutes is int && d.leadMinutes in [5, 10, 15, 30] &&
+      d.useLocalTimezone is bool &&
+      d.keepScreenOn is bool &&
+      d.createdAt is timestamp && d.createdAt <= request.time &&
+      d.updatedAt is timestamp && d.updatedAt <= request.time;
+    }
+
+    function isValidSharedTimetable(d) {
+      return d.keys().hasOnly([
+        'ownerId', 'ownerName', 'event', 'createdAt', 'updatedAt'
+      ]) &&
+      d.ownerId is string && d.ownerId.size() >= 1 && d.ownerId.size() <= 128 &&
+      d.ownerName is string && d.ownerName.size() <= 120 &&
+      isValidEventPayload(d.event) &&
+      d.createdAt is timestamp && d.createdAt <= request.time &&
+      d.updatedAt is timestamp && d.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/events/{eventId} {
+      allow read: if isSignedIn() && request.auth.uid == userId && isValidId(eventId);
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(eventId) &&
+        isValidUserEvent(request.resource.data, userId) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(eventId) &&
+        isValidUserEvent(request.resource.data, userId) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(eventId);
+    }
+
+    match /users/{userId}/preferences/state {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidUserPrefs(request.resource.data, userId) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidUserPrefs(request.resource.data, userId) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /shared_timetables/{shareCode} {
+      allow get: if isSignedIn() && isValidShareCode(shareCode);
+      allow create: if isSignedIn() &&
+        isValidShareCode(shareCode) &&
+        isValidSharedTimetable(request.resource.data) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidShareCode(shareCode) &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        isValidSharedTimetable(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isSignedIn() &&
+        isValidShareCode(shareCode) &&
+        resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

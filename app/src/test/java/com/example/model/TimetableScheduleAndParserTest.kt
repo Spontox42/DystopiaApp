@@ -91,4 +91,78 @@ class TimetableScheduleAndParserTest {
         assertTrue(rows[1].hasConflict)
         assertTrue(!rows[2].hasConflict)
     }
+
+    @Test
+    fun daytimeScheduleModeAndReindexingHandleMorningToEveningHours() {
+        val stage = EventStage("s-conf", "Auditorium", StageColor.CYAN)
+        val morning = DystopiaSchedule.toEventMinutes("09:00", ScheduleMode.DAYTIME)
+        val afternoon = DystopiaSchedule.toEventMinutes("17:30", ScheduleMode.DAYTIME)
+        assertEquals(9 * 60, morning)
+        assertEquals(17 * 60 + 30, afternoon)
+
+        val conf = DystopiaSchedule.createBlankEvent(
+            title = "Tech Conf",
+            stageCount = 2,
+            nightCount = 1,
+            baseYear = 2026,
+            baseMonth = 12,
+            baseDay = 15,
+            scheduleMode = ScheduleMode.DAYTIME,
+            theme = EventTheme.NAVY_BLUE,
+            template = EventTemplate.CONFERENCE,
+        )
+        assertEquals(EventTheme.NAVY_BLUE, conf.theme)
+        assertEquals(ScheduleMode.DAYTIME, conf.scheduleMode)
+        val day = conf.days.first()
+        assertEquals(ScheduleMode.DAYTIME, day.scheduleMode)
+        assertTrue(day.slots.isNotEmpty())
+        assertEquals(9 * 60, day.slots.minOf { it.startMin })
+
+        val reindexed = DystopiaSchedule.reindexDayScheduleMode(day, ScheduleMode.OVERNIGHT)
+        assertEquals(ScheduleMode.OVERNIGHT, reindexed.scheduleMode)
+        assertTrue(reindexed.slots.any { it.startMin >= 1440 })
+
+        val roundBack = DystopiaSchedule.reindexDayScheduleMode(reindexed, ScheduleMode.DAYTIME)
+        assertEquals(ScheduleMode.DAYTIME, roundBack.scheduleMode)
+        assertEquals(day.slots.first().startMin, roundBack.slots.first().startMin)
+    }
+
+    @Test
+    fun icsExporterProducesValidVcalendarAndFiltersFavorites() {
+        val stage = EventStage("s-1", "Main Stage", StageColor.LEAF)
+        val slotA = DystopiaSchedule.createSlot("d1", stage, "19:30", "20:30", "Alpha", "Live", id = "sl-a")
+        val slotB = DystopiaSchedule.createSlot("d1", stage, "21:00", "22:00", "Beta", "", id = "sl-b")
+        val day = EventDay(
+            id = "d1",
+            title = "Vendredi 11 décembre",
+            shortLabel = "Ven 11 déc",
+            year = 2026,
+            month = 12,
+            dayOfMonth = 11,
+            stages = listOf(stage),
+            slots = listOf(slotA, slotB),
+        )
+        val event = TimetableEvent(
+            id = "evt-ics",
+            title = "Fest ICS",
+            subtitle = "Lyon",
+            days = listOf(day),
+        )
+
+        val favOnlyIcs = TimetableIcsExporter.exportDayToIcs(
+            event = event,
+            day = day,
+            favIds = setOf("sl-a"),
+            useLocalTimezone = false,
+            nowMillis = 1_700_000_000_000L,
+        )
+        assertTrue(favOnlyIcs.contains("BEGIN:VCALENDAR"))
+        assertTrue(favOnlyIcs.contains("END:VCALENDAR"))
+        assertTrue(favOnlyIcs.contains("BEGIN:VEVENT"))
+        assertTrue(favOnlyIcs.contains("SUMMARY:Alpha (Live)"))
+        assertTrue(!favOnlyIcs.contains("SUMMARY:Beta"))
+        assertTrue(favOnlyIcs.contains("DTSTART:"))
+        assertTrue(favOnlyIcs.contains("DTEND:"))
+    }
 }
+

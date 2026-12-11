@@ -9,6 +9,165 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+enum class ScheduleMode(val key: String, val label: String) {
+    OVERNIGHT("overnight", "Nuit (12h–12h+)"),
+    DAYTIME("daytime", "Journée (00h–24h)");
+
+    companion object {
+        fun fromKey(key: String?): ScheduleMode =
+            entries.firstOrNull { it.key == key } ?: OVERNIGHT
+    }
+}
+
+enum class EventTheme(
+    val key: String,
+    val label: String,
+    val bgHex: Long,
+    val bg2Hex: Long,
+    val glowTopHex: Long,
+    val glowRightHex: Long,
+    val accentHex: Long,
+    val accentInkHex: Long,
+    val leafHex: Long,
+    val mossHex: Long,
+    val paperAccentHex: Long,
+    val nowHex: Long,
+    val nowInkHex: Long,
+) {
+    FOREST_LIME(
+        key = "forest_lime",
+        label = "Forêt & Citron",
+        bgHex = 0xFF07110A,
+        bg2Hex = 0xFF10200F,
+        glowTopHex = 0xFF2B4B1B,
+        glowRightHex = 0x2978BE3C,
+        accentHex = 0xFFB6F04A,
+        accentInkHex = 0xFF10200A,
+        leafHex = 0xFF5A9526,
+        mossHex = 0xFF16261A,
+        paperAccentHex = 0xFF3F7A14,
+        nowHex = 0xFFFF5A3C,
+        nowInkHex = 0xFF2A0A03,
+    ),
+    CHARCOAL_RED(
+        key = "charcoal_red",
+        label = "Charbon & Rouge",
+        bgHex = 0xFF110A0C,
+        bg2Hex = 0xFF1F1215,
+        glowTopHex = 0xFF4C181E,
+        glowRightHex = 0x29E63946,
+        accentHex = 0xFFFF4D5A,
+        accentInkHex = 0xFF2A0407,
+        leafHex = 0xFFB82834,
+        mossHex = 0xFF291316,
+        paperAccentHex = 0xFFB81D2B,
+        nowHex = 0xFFFFC247,
+        nowInkHex = 0xFF291B00,
+    ),
+    NAVY_BLUE(
+        key = "navy_blue",
+        label = "Nuit & Bleu",
+        bgHex = 0xFF090E1A,
+        bg2Hex = 0xFF111A2E,
+        glowTopHex = 0xFF1B3363,
+        glowRightHex = 0x293B82F6,
+        accentHex = 0xFF5EA1FF,
+        accentInkHex = 0xFF061630,
+        leafHex = 0xFF2A5BB0,
+        mossHex = 0xFF141E33,
+        paperAccentHex = 0xFF1D4ED8,
+        nowHex = 0xFFFF5A3C,
+        nowInkHex = 0xFF2A0A03,
+    ),
+    OBSIDIAN_AMBER(
+        key = "obsidian_amber",
+        label = "Obsidienne & Ambre",
+        bgHex = 0xFF120E08,
+        bg2Hex = 0xFF211A10,
+        glowTopHex = 0xFF473314,
+        glowRightHex = 0x29F59E0B,
+        accentHex = 0xFFFFBE3D,
+        accentInkHex = 0xFF261700,
+        leafHex = 0xFFB57214,
+        mossHex = 0xFF261D0F,
+        paperAccentHex = 0xFF9A5B06,
+        nowHex = 0xFFFF5A3C,
+        nowInkHex = 0xFF2A0A03,
+    ),
+    SLATE_VIOLET(
+        key = "slate_violet",
+        label = "Ardoise & Violet",
+        bgHex = 0xFF0E0B18,
+        bg2Hex = 0xFF181229,
+        glowTopHex = 0xFF342261,
+        glowRightHex = 0x298B5CF6,
+        accentHex = 0xFFB995FF,
+        accentInkHex = 0xFF190A36,
+        leafHex = 0xFF6B48B8,
+        mossHex = 0xFF1B152A,
+        paperAccentHex = 0xFF5B35B5,
+        nowHex = 0xFFFF5A3C,
+        nowInkHex = 0xFF2A0A03,
+    );
+
+    companion object {
+        fun fromKey(key: String?): EventTheme =
+            entries.firstOrNull { it.key == key } ?: FOREST_LIME
+    }
+}
+
+enum class EventTemplate(
+    val key: String,
+    val label: String,
+    val desc: String,
+    val defaultStages: Int,
+    val defaultDays: Int,
+    val scheduleMode: ScheduleMode,
+    val theme: EventTheme,
+) {
+    FESTIVAL(
+        key = "festival",
+        label = "Festival",
+        desc = "2 scènes · 2 soirées · nuit",
+        defaultStages = 2,
+        defaultDays = 2,
+        scheduleMode = ScheduleMode.OVERNIGHT,
+        theme = EventTheme.FOREST_LIME,
+    ),
+    CLUB(
+        key = "club",
+        label = "Soirée Club",
+        desc = "1 scène · 1 nuit · 22h–04h",
+        defaultStages = 1,
+        defaultDays = 1,
+        scheduleMode = ScheduleMode.OVERNIGHT,
+        theme = EventTheme.CHARCOAL_RED,
+    ),
+    CONFERENCE(
+        key = "conference",
+        label = "Conférence",
+        desc = "2 salles · 1 journée · 09h–18h",
+        defaultStages = 2,
+        defaultDays = 1,
+        scheduleMode = ScheduleMode.DAYTIME,
+        theme = EventTheme.NAVY_BLUE,
+    ),
+    BLANK(
+        key = "blank",
+        label = "Vierge",
+        desc = "Structure libre à compléter",
+        defaultStages = 1,
+        defaultDays = 1,
+        scheduleMode = ScheduleMode.OVERNIGHT,
+        theme = EventTheme.FOREST_LIME,
+    );
+
+    companion object {
+        fun fromKey(key: String?): EventTemplate =
+            entries.firstOrNull { it.key == key } ?: BLANK
+    }
+}
+
 enum class StageColor(
     val key: String,
     val label: String,
@@ -20,7 +179,7 @@ enum class StageColor(
     EMERALD("emerald", "Émeraude", 0xFF1E8462, 0xFF11261F, 0xFF4CE0B3),
     CORAL("coral", "Corail", 0xFFC24A32, 0xFF281512, 0xFFFF8369),
     AMBER("amber", "Ambre", 0xFFB87414, 0xFF261D0F, 0xFFFFC252),
-    CYAN("cyan", "Cyan", 0xFF1A7B99, 0xFF112129, 0xFF5CE1FF),
+    CYAN("cyan", "Bleu", 0xFF2563EB, 0xFF111C33, 0xFF60A5FA),
     VIOLET("violet", "Violet", 0xFF6B48B8, 0xFF1B152A, 0xFFB799FF);
 
     companion object {
@@ -74,6 +233,7 @@ data class EventDay(
     val dayOfMonth: Int,
     val stages: List<EventStage>,
     val slots: List<Slot>,
+    val scheduleMode: ScheduleMode = ScheduleMode.OVERNIGHT,
 ) {
     fun stageById(stageId: String): EventStage? = stages.firstOrNull { it.id == stageId }
 }
@@ -84,6 +244,8 @@ data class TimetableEvent(
     val subtitle: String = "",
     val rulesNote: String = "",
     val days: List<EventDay>,
+    val theme: EventTheme = EventTheme.FOREST_LIME,
+    val scheduleMode: ScheduleMode = ScheduleMode.OVERNIGHT,
 ) {
     fun dayById(dayId: String?): EventDay =
         days.firstOrNull { it.id == dayId } ?: days.first()
@@ -164,7 +326,12 @@ object LineupTextParser {
     private val timeTokenRegex = Regex("""\b([01]?\d|2[0-3])\s*[:hH]\s*([0-5]\d)\b""")
     private val trailingDurationRegex = Regex("""(\s*[\[(]?\d+\s*(?:min|mn|m|')[\])]?|\s*\d+\s*h\s*\d{0,2})$""", RegexOption.IGNORE_CASE)
 
-    fun parse(text: String, dayId: String, stage: EventStage): List<Slot> {
+    fun parse(
+        text: String,
+        dayId: String,
+        stage: EventStage,
+        scheduleMode: ScheduleMode = ScheduleMode.OVERNIGHT,
+    ): List<Slot> {
         val rawLines = text.lines()
             .map { it.trim() }
             .filter { it.isNotEmpty() }
@@ -185,19 +352,18 @@ object LineupTextParser {
 
             val first = matches[0]
             val startStr = "${first.groupValues[1].padStart(2, '0')}:${first.groupValues[2]}"
-            val startMin = DystopiaSchedule.toEventMinutes(startStr)
+            val startMin = DystopiaSchedule.toEventMinutes(startStr, scheduleMode)
 
             var endMin: Int? = null
             var lastTimeEndIdx = first.range.last + 1
             if (matches.size >= 2) {
                 val second = matches[1]
                 val endStr = "${second.groupValues[1].padStart(2, '0')}:${second.groupValues[2]}"
-                val rawEnd = DystopiaSchedule.toEventMinutes(endStr)
+                val rawEnd = DystopiaSchedule.toEventMinutes(endStr, scheduleMode)
                 endMin = if (rawEnd <= startMin) rawEnd + 1440 else rawEnd
                 lastTimeEndIdx = second.range.last + 1
             }
 
-            // Extract artist name from outside the matched time range
             val before = line.substring(0, first.range.first)
                 .trim(' ', '-', '–', '—', ':', '|', '·', '/')
             val after = line.substring(lastTimeEndIdx)
@@ -252,6 +418,8 @@ object DystopiaSchedule {
     const val PAD = 10f
     const val DEFAULT_T0 = 19 * 60
     const val DEFAULT_T1 = 24 * 60 + 60
+    const val DEFAULT_DAYTIME_T0 = 9 * 60
+    const val DEFAULT_DAYTIME_T1 = 18 * 60
     val leadTimeOptions: List<Int> = listOf(5, 10, 15, 30)
     val durationPresets: List<Int> = listOf(30, 45, 60, 75, 90, 120)
 
@@ -314,6 +482,8 @@ object DystopiaSchedule {
             title = "TIMETABLE",
             subtitle = "CONCERT LIVE",
             rulesNote = "",
+            theme = EventTheme.FOREST_LIME,
+            scheduleMode = ScheduleMode.OVERNIGHT,
             days = listOf(
                 EventDay(
                     id = thuDayId,
@@ -324,6 +494,7 @@ object DystopiaSchedule {
                     dayOfMonth = 10,
                     stages = listOf(mainStage),
                     slots = defaultSlots,
+                    scheduleMode = ScheduleMode.OVERNIGHT,
                 ),
             ),
         )
@@ -341,6 +512,9 @@ object DystopiaSchedule {
         baseYear: Int? = null,
         baseMonth: Int? = null,
         baseDay: Int? = null,
+        scheduleMode: ScheduleMode = ScheduleMode.OVERNIGHT,
+        theme: EventTheme = EventTheme.FOREST_LIME,
+        template: EventTemplate = EventTemplate.BLANK,
     ): TimetableEvent {
         val nowCal = Calendar.getInstance()
         val y = baseYear ?: nowCal.get(Calendar.YEAR)
@@ -349,9 +523,24 @@ object DystopiaSchedule {
 
         val stageColors = StageColor.entries
         val stagesTemplate = (0 until stageCount.coerceIn(1, 6)).map { idx ->
+            val stName = when (template) {
+                EventTemplate.CONFERENCE -> when (idx) {
+                    0 -> "Auditorium"
+                    1 -> "Atelier"
+                    else -> "Salle ${idx + 1}"
+                }
+                EventTemplate.CLUB -> if (idx == 0) "Club Room" else "Room ${idx + 1}"
+                EventTemplate.FESTIVAL -> when {
+                    stageCount == 1 -> "Grande Scène"
+                    idx == 0 -> "Main Stage"
+                    idx == 1 -> "Club / Chapiteau"
+                    else -> "Scène ${idx + 1}"
+                }
+                EventTemplate.BLANK -> if (stageCount == 1) "Scène principale" else "Scène ${idx + 1}"
+            }
             EventStage(
                 id = newId("stg"),
-                name = if (stageCount == 1) "Scène principale" else "Scène ${idx + 1}",
+                name = stName,
                 color = stageColors[idx % stageColors.size],
             )
         }
@@ -365,25 +554,73 @@ object DystopiaSchedule {
             val dy = cal.get(Calendar.YEAR)
             val dm = cal.get(Calendar.MONTH) + 1
             val dd = cal.get(Calendar.DAY_OF_MONTH)
+            val dayId = newId("day")
+            val dayStages = stagesTemplate.map { it.copy(id = newId("stg")) }
+            val starterSlots = buildStarterSlots(template, dayId, dayStages, scheduleMode)
             EventDay(
-                id = newId("day"),
+                id = dayId,
                 title = formatDateTitle(dy, dm, dd),
                 shortLabel = formatDateShort(dy, dm, dd),
                 year = dy,
                 month = dm,
                 dayOfMonth = dd,
-                stages = stagesTemplate.map { it.copy(id = newId("stg")) },
-                slots = emptyList(),
+                stages = dayStages,
+                slots = starterSlots,
+                scheduleMode = scheduleMode,
             )
+        }
+
+        val defaultTitle = when (template) {
+            EventTemplate.FESTIVAL -> "Mon Festival"
+            EventTemplate.CLUB -> "Soirée Club"
+            EventTemplate.CONFERENCE -> "Conférence Journée"
+            EventTemplate.BLANK -> "Mon Événement"
         }
 
         return TimetableEvent(
             id = newId("evt"),
-            title = title.ifBlank { "Mon Événement" },
+            title = title.ifBlank { defaultTitle },
             subtitle = subtitle,
             rulesNote = "",
             days = days,
+            theme = theme,
+            scheduleMode = scheduleMode,
         )
+    }
+
+    private fun buildStarterSlots(
+        template: EventTemplate,
+        dayId: String,
+        stages: List<EventStage>,
+        mode: ScheduleMode,
+    ): List<Slot> {
+        val s0 = stages.firstOrNull() ?: return emptyList()
+        val s1 = stages.getOrNull(1)
+        return when (template) {
+            EventTemplate.BLANK -> emptyList()
+            EventTemplate.FESTIVAL -> buildList {
+                add(createSlot(dayId, s0, "19:30", "20:30", "Ouverture", "Warm-up", mode = mode))
+                add(createSlot(dayId, s0, "21:00", "22:30", "Headliner", "Live", mode = mode))
+                if (s1 != null) {
+                    add(createSlot(dayId, s1, "20:00", "21:30", "Guest DJ", "DJ Set", mode = mode))
+                    add(createSlot(dayId, s1, "22:30", "00:00", "Closing Set", "", mode = mode))
+                }
+            }
+            EventTemplate.CLUB -> listOf(
+                createSlot(dayId, s0, "22:00", "23:30", "Warm-Up Resident", "", mode = mode),
+                createSlot(dayId, s0, "23:30", "01:30", "Main Guest", "Extended", mode = mode),
+                createSlot(dayId, s0, "01:30", "03:30", "Closing", "", mode = mode),
+            )
+            EventTemplate.CONFERENCE -> buildList {
+                add(createSlot(dayId, s0, "09:00", "10:00", "Accueil & Keynote", "Plénière", mode = mode))
+                add(createSlot(dayId, s0, "10:30", "12:00", "Table Ronde", "", mode = mode))
+                add(createSlot(dayId, s0, "14:00", "15:30", "Session Après-Midi", "", mode = mode))
+                if (s1 != null) {
+                    add(createSlot(dayId, s1, "10:30", "12:00", "Atelier Pratique", "Workshop", mode = mode))
+                    add(createSlot(dayId, s1, "14:00", "16:00", "Démonstrations", "", mode = mode))
+                }
+            }
+        }
     }
 
     fun createSlot(
@@ -393,9 +630,10 @@ object DystopiaSchedule {
         endTime: String,
         name: String,
         sub: String = "",
-        id: String = newSlotId(dayId, stage.id, toEventMinutes(startTime)),
+        mode: ScheduleMode = ScheduleMode.OVERNIGHT,
+        id: String = newSlotId(dayId, stage.id, toEventMinutes(startTime, mode)),
     ): Slot {
-        val (s, e) = toSlotMinutes(startTime, endTime)
+        val (s, e) = toSlotMinutes(startTime, endTime, mode)
         return Slot(
             id = id,
             dayId = dayId,
@@ -417,11 +655,13 @@ object DystopiaSchedule {
 
     fun boundsFor(day: EventDay): ScheduleBounds {
         if (day.slots.isEmpty()) {
+            val t0 = if (day.scheduleMode == ScheduleMode.DAYTIME) DEFAULT_DAYTIME_T0 else DEFAULT_T0
+            val t1 = if (day.scheduleMode == ScheduleMode.DAYTIME) DEFAULT_DAYTIME_T1 else DEFAULT_T1
             return ScheduleBounds(
-                axisStartMin = DEFAULT_T0,
-                openMin = DEFAULT_T0,
-                closeMin = DEFAULT_T1,
-                axisEndMin = DEFAULT_T1,
+                axisStartMin = t0,
+                openMin = t0,
+                closeMin = t1,
+                axisEndMin = t1,
                 ppm = 2.0f,
             )
         }
@@ -460,23 +700,48 @@ object DystopiaSchedule {
         return "${formatTime(bounds.openMin)} – ${formatTime(bounds.closeMin)} · ${day.slots.size} $setWord · $stageText"
     }
 
-    fun toEventMinutes(hhmm: String): Int {
+    fun toEventMinutes(hhmm: String, mode: ScheduleMode = ScheduleMode.OVERNIGHT): Int {
         val parts = hhmm.split(":")
         val h = parts.getOrNull(0)?.toIntOrNull() ?: 0
         val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
-        return toEventMinutes(h, m)
+        return toEventMinutes(h, m, mode)
     }
 
-    fun toEventMinutes(hour: Int, minute: Int): Int {
+    fun toEventMinutes(hour: Int, minute: Int, mode: ScheduleMode = ScheduleMode.OVERNIGHT): Int {
         val v = hour.coerceIn(0, 23) * 60 + minute.coerceIn(0, 59)
-        return if (v < 720) v + 1440 else v
+        return if (mode == ScheduleMode.OVERNIGHT && v < 720) v + 1440 else v
     }
 
-    fun toSlotMinutes(startHhmm: String, endHhmm: String): Pair<Int, Int> {
-        val s = toEventMinutes(startHhmm)
-        var e = toEventMinutes(endHhmm)
+    fun toSlotMinutes(
+        startHhmm: String,
+        endHhmm: String,
+        mode: ScheduleMode = ScheduleMode.OVERNIGHT,
+    ): Pair<Int, Int> {
+        val s = toEventMinutes(startHhmm, mode)
+        var e = toEventMinutes(endHhmm, mode)
         if (e <= s) e += 1440
         return s to e
+    }
+
+    fun reindexDayScheduleMode(day: EventDay, newMode: ScheduleMode): EventDay {
+        if (day.scheduleMode == newMode) return day
+        val convertedSlots = day.slots.map { slot ->
+            val startStr = formatTime(slot.startMin)
+            val endStr = formatTime(slot.endMin)
+            val (newStart, newEnd) = toSlotMinutes(startStr, endStr, newMode)
+            slot.copy(startMin = newStart, endMin = newEnd)
+        }.sortedBy { it.startMin }
+        return day.copy(scheduleMode = newMode, slots = convertedSlots)
+    }
+
+    fun slotEpochMillis(day: EventDay, eventMinute: Int, useLocalTimezone: Boolean = true): Long {
+        val tz = if (useLocalTimezone) TimeZone.getDefault() else TimeZone.getTimeZone("Europe/Paris")
+        return Calendar.getInstance(tz).apply {
+            clear()
+            set(day.year, (day.month - 1).coerceIn(0, 11), day.dayOfMonth.coerceIn(1, 31), 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+            add(Calendar.MINUTE, eventMinute)
+        }.timeInMillis
     }
 
     fun pad2(n: Int): String = if (n < 10) "0$n" else "$n"
@@ -544,7 +809,6 @@ object DystopiaSchedule {
             phaseFor(currentEventMinutes(day, useLocalTimezone), bounds) == EventPhase.LIVE
         }
         if (liveDay != null) return liveDay
-        // Otherwise pick the earliest upcoming day (not yet ended), or the last day if all passed
         val upcoming = event.days.firstOrNull { day ->
             val bounds = boundsFor(day)
             currentEventMinutes(day, useLocalTimezone) < bounds.closeMin
@@ -595,7 +859,13 @@ object DystopiaSchedule {
         return conflicts
     }
 
-    fun findStageOverlaps(slots: List<Slot>, stageId: String, startMin: Int, endMin: Int, excludeSlotId: String? = null): List<Slot> =
+    fun findStageOverlaps(
+        slots: List<Slot>,
+        stageId: String,
+        startMin: Int,
+        endMin: Int,
+        excludeSlotId: String? = null,
+    ): List<Slot> =
         slots.filter {
             it.stageId == stageId &&
                 it.id != excludeSlotId &&

@@ -1,0 +1,11 @@
+{
+  "firestore": {
+    "database": "ai-studio-android-dystopia-0cad83d4-fad2-40c0-82f1-809851544f45",
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8085
+    }
+  }
+}

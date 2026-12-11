@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -56,11 +57,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
 import com.example.WidgetDeepLinkRequest
 import com.example.model.ActiveTab
-import com.example.model.DystopiaSchedule
 import com.example.model.SelectionListItem
 import com.example.ui.components.AlertOverlayDialog
 import com.example.ui.components.BottomNextArtistBar
@@ -70,6 +69,7 @@ import com.example.ui.components.EventMetaDialog
 import com.example.ui.components.FloatingToastPill
 import com.example.ui.components.HeroSection
 import com.example.ui.components.JsonTransferDialog
+import com.example.ui.components.PosterScanDialog
 import com.example.ui.components.SelectionEmptyState
 import com.example.ui.components.SelectionListItemRow
 import com.example.ui.components.SelectionSummaryHeader
@@ -80,8 +80,8 @@ import com.example.ui.components.StickyStageHeaders
 import com.example.ui.components.StickyToolBar
 import com.example.ui.components.TimelineView
 import com.example.ui.components.TimetableManagerDialog
-import com.example.ui.theme.DystopiaPalette
 import com.example.ui.theme.InterFontFamily
+import com.example.ui.theme.LocalEventPalette
 import com.example.util.AlertHelper
 import kotlinx.coroutines.delay
 
@@ -90,9 +90,13 @@ import kotlinx.coroutines.delay
 fun DystopiaScreen(
     widgetDeepLinkRequest: WidgetDeepLinkRequest? = null,
     onConsumeWidgetDeepLinkRequest: () -> Unit = {},
-    viewModel: DystopiaViewModel = viewModel(),
+    userDisplayName: String,
+    userEmail: String?,
+    onSignOut: () -> Unit,
+    viewModel: DystopiaViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val palette = LocalEventPalette.current
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val density = LocalDensity.current
@@ -107,12 +111,72 @@ fun DystopiaScreen(
 
     var notifGranted by remember { mutableStateOf(AlertHelper.hasNotificationPermission(context)) }
     var notifDeniedBefore by remember { mutableStateOf(false) }
+    var pendingIcsSelectedOnly by remember { mutableStateOf(false) }
 
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         notifGranted = granted || AlertHelper.hasNotificationPermission(context)
         if (!notifGranted) notifDeniedBefore = true
+    }
+
+    val fileSavedMsg = stringResource(R.string.toast_file_saved)
+    val fileErrorMsg = stringResource(R.string.toast_file_error)
+    val invalidJsonMsg = stringResource(R.string.toast_import_invalid)
+
+    val saveJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(viewModel.exportActiveEventJson().toByteArray(Charsets.UTF_8))
+            } ?: error("OutputStream null")
+        }.onSuccess {
+            viewModel.notifyMessage(fileSavedMsg)
+        }.onFailure {
+            viewModel.notifyMessage(fileErrorMsg)
+        }
+    }
+
+    val openJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+                it.readText()
+            } ?: error("InputStream null")
+        }.onSuccess { raw ->
+            val count = viewModel.importEventsFromJson(raw)
+            if (count == 0) viewModel.notifyMessage(invalidJsonMsg)
+        }.onFailure {
+            viewModel.notifyMessage(fileErrorMsg)
+        }
+    }
+
+    val exportIcsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/calendar"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val ics = viewModel.exportActiveDayIcs(pendingIcsSelectedOnly)
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(ics.toByteArray(Charsets.UTF_8))
+            } ?: error("OutputStream null")
+        }.onSuccess {
+            viewModel.notifyMessage(fileSavedMsg)
+        }.onFailure {
+            viewModel.notifyMessage(fileErrorMsg)
+        }
+    }
+
+    val posterPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.scanPosterUri(uri)
+        }
     }
 
     val copyToClipboard: (String, String) -> Unit = { text, toastMsg ->
@@ -132,7 +196,6 @@ fun DystopiaScreen(
         }
     }
 
-    // Keep screen on flag synced with user preference
     DisposableEffect(uiState.prefs.keepScreenOn) {
         val window = (context as? Activity)?.window
         if (uiState.prefs.keepScreenOn) {
@@ -145,7 +208,6 @@ fun DystopiaScreen(
         }
     }
 
-    // Refresh clock and permissions whenever returning to foreground
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -157,7 +219,6 @@ fun DystopiaScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Handle one-shot ViewModel events (scrolling & alert feedback)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -221,11 +282,11 @@ fun DystopiaScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DystopiaPalette.Bg)
+            .background(palette.bg)
             .drawBehind {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(DystopiaPalette.BgGlowTop, Color.Transparent),
+                        colors = listOf(palette.bgGlowTop, Color.Transparent),
                         center = Offset(size.width * 0.5f, 0f),
                         radius = maxOf(size.width * 0.85f, 380.dp.toPx()),
                     ),
@@ -234,7 +295,7 @@ fun DystopiaScreen(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(DystopiaPalette.BgGlowRight, Color.Transparent),
+                        colors = listOf(palette.bgGlowRight, Color.Transparent),
                         center = Offset(size.width, 520.dp.toPx()),
                         radius = 320.dp.toPx(),
                     ),
@@ -248,7 +309,7 @@ fun DystopiaScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsTopHeight(WindowInsets.statusBars)
-                    .background(DystopiaPalette.Bg),
+                    .background(palette.bg),
             )
 
             Box(
@@ -264,7 +325,6 @@ fun DystopiaScreen(
                         .widthIn(max = 720.dp),
                     contentPadding = PaddingValues(bottom = 136.dp),
                 ) {
-                    // Index 0: Poster Hero
                     item(key = "hero") {
                         HeroSection(
                             activeEvent = uiState.activeEvent,
@@ -278,7 +338,6 @@ fun DystopiaScreen(
                         )
                     }
 
-                    // Index 1: Sticky Top Bar + Sticky Stage Headers
                     stickyHeader(key = "sticky_bar_and_stages") {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             StickyToolBar(
@@ -316,11 +375,9 @@ fun DystopiaScreen(
                         }
                     }
 
-                    // Index 2+: Tab Content
                     when (uiState.prefs.activeTab) {
                         ActiveTab.SALLES -> {
                             item(key = "timeline") {
-                                val defaultStageId = uiState.selectedDay.stages.firstOrNull()?.id ?: ""
                                 TimelineView(
                                     selectedDay = uiState.selectedDay,
                                     bounds = uiState.bounds,
@@ -366,6 +423,10 @@ fun DystopiaScreen(
                                             val text = viewModel.getSelectionShareText()
                                             if (text.isNotEmpty()) copyToClipboard(text, copiedMsg)
                                         },
+                                        onExportIcs = {
+                                            pendingIcsSelectedOnly = true
+                                            exportIcsLauncher.launch(viewModel.suggestedIcsFilename(selectedOnly = true))
+                                        },
                                         onShare = {
                                             val text = viewModel.getSelectionShareText()
                                             if (text.isNotEmpty()) {
@@ -387,7 +448,6 @@ fun DystopiaScreen(
                         }
                     }
 
-                    // Footer note
                     item(key = "footer") {
                         Text(
                             text = stringResource(R.string.footer_note),
@@ -395,7 +455,7 @@ fun DystopiaScreen(
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Normal,
                                 fontSize = 12.sp,
-                                color = DystopiaPalette.Dim,
+                                color = palette.dim,
                             ),
                             textAlign = TextAlign.Center,
                             modifier = Modifier
@@ -408,7 +468,6 @@ fun DystopiaScreen(
             }
         }
 
-        // Floating Toast above Bottom Next Artist Bar
         FloatingToastPill(
             message = uiState.toastMessage,
             modifier = Modifier
@@ -417,7 +476,6 @@ fun DystopiaScreen(
                 .padding(bottom = 104.dp),
         )
 
-        // Fixed Bottom Next-Artist Bar
         BottomNextArtistBar(
             scope = uiState.prefs.scope,
             phase = uiState.phase,
@@ -431,7 +489,6 @@ fun DystopiaScreen(
         )
     }
 
-    // Active upcoming artist alert dialog
     uiState.activeAlert?.let { alertSlot ->
         AlertOverlayDialog(
             slot = alertSlot,
@@ -442,7 +499,6 @@ fun DystopiaScreen(
         )
     }
 
-    // Settings dialog
     if (uiState.settingsOpen) {
         SettingsOverlayDialog(
             prefs = uiState.prefs,
@@ -450,8 +506,15 @@ fun DystopiaScreen(
             notificationsDeniedBefore = notifDeniedBefore,
             simHour = uiState.simHour,
             simMinute = uiState.simMinute,
+            userDisplayName = userDisplayName,
+            userEmail = userEmail,
+            cloudSyncState = uiState.cloudSyncState,
             onDismiss = viewModel::closeSettings,
             onOpenTimetableManager = { viewModel.openEditor(EditorModal.TimetableManager) },
+            onSignOut = {
+                viewModel.closeSettings()
+                onSignOut()
+            },
             onAlertsChanged = viewModel::setAlertsEnabled,
             onScopeChanged = viewModel::setScope,
             onLeadChanged = viewModel::setLeadMinutes,
@@ -477,7 +540,6 @@ fun DystopiaScreen(
         )
     }
 
-    // Generic Timetable / Night / Stage / Set Editor Modals
     when (val modal = uiState.editorModal) {
         EditorModal.None -> Unit
         EditorModal.TimetableManager -> {
@@ -486,6 +548,7 @@ fun DystopiaScreen(
                 onDismiss = viewModel::closeEditor,
                 onSelectEvent = viewModel::selectEvent,
                 onNewEvent = { viewModel.openEditor(EditorModal.EventMeta(isCreating = true)) },
+                onOpenPosterScan = viewModel::openPosterScan,
                 onEditCurrentEvent = { viewModel.openEditor(EditorModal.EventMeta(isCreating = false)) },
                 onDuplicateCurrentEvent = viewModel::duplicateActiveEvent,
                 onDeleteEvent = viewModel::deleteEvent,
@@ -507,7 +570,7 @@ fun DystopiaScreen(
                 canDelete = uiState.activeEvent.days.size > 1,
                 defaultBaseDay = uiState.selectedDay,
                 onDismiss = viewModel::closeEditor,
-                onSave = { year, month, dayOfMonth, customTitle, customShort ->
+                onSave = { year, month, dayOfMonth, customTitle, customShort, scheduleMode ->
                     viewModel.saveDay(
                         existingDayId = modal.day?.id,
                         year = year,
@@ -515,6 +578,7 @@ fun DystopiaScreen(
                         dayOfMonth = dayOfMonth,
                         customTitle = customTitle,
                         customShort = customShort,
+                        scheduleMode = scheduleMode,
                     )
                 },
                 onDelete = viewModel::deleteDay,
@@ -577,16 +641,50 @@ fun DystopiaScreen(
         }
         EditorModal.JsonTransfer -> {
             val jsonCopiedMsg = stringResource(R.string.toast_json_copied)
-            val invalidJsonMsg = stringResource(R.string.toast_import_invalid)
             JsonTransferDialog(
                 exportedJson = viewModel.exportActiveEventJson(),
+                lastShareCode = uiState.lastShareCode,
+                shareBusy = uiState.shareBusy,
                 onDismiss = viewModel::closeEditor,
+                onSaveJsonFile = {
+                    saveJsonLauncher.launch(viewModel.suggestedJsonFilename())
+                },
+                onOpenJsonFile = {
+                    openJsonLauncher.launch(arrayOf("application/json", "text/plain"))
+                },
+                onExportIcsAll = {
+                    pendingIcsSelectedOnly = false
+                    exportIcsLauncher.launch(viewModel.suggestedIcsFilename(selectedOnly = false))
+                },
+                onExportIcsSelection = {
+                    pendingIcsSelectedOnly = true
+                    exportIcsLauncher.launch(viewModel.suggestedIcsFilename(selectedOnly = true))
+                },
+                onGenerateShareCode = {
+                    viewModel.publishActiveEventShareCode(userDisplayName)
+                },
+                onCopyShareCode = { code ->
+                    copyToClipboard(code, jsonCopiedMsg)
+                },
+                onImportShareCode = viewModel::importFromShareCode,
                 onCopyJson = { json -> copyToClipboard(json, jsonCopiedMsg) },
                 onShareJson = { json -> shareText(json, "${uiState.activeEvent.title}.json") },
                 onImportJson = { json ->
                     val count = viewModel.importEventsFromJson(json)
                     if (count == 0) viewModel.notifyMessage(invalidJsonMsg)
                 },
+            )
+        }
+        EditorModal.PosterScan -> {
+            PosterScanDialog(
+                scanState = uiState.scanState,
+                onDismiss = viewModel::closeEditor,
+                onPickImage = {
+                    posterPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    )
+                },
+                onConfirmEvent = viewModel::confirmScannedEvent,
             )
         }
     }

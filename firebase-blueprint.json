@@ -1,0 +1,47 @@
+{
+  "databaseId": "ai-studio-android-dystopia-0cad83d4-fad2-40c0-82f1-809851544f45",
+  "collections": {
+    "users/{userId}/events/{eventId}": {
+      "description": "User's personal synced timetable events with nested days, stages, and slots stored as native Maps and Lists.",
+      "ownership": "userId == request.auth.uid",
+      "fields": {
+        "userId": "string (must equal userId)",
+        "title": "string (1..160)",
+        "subtitle": "string (0..200)",
+        "rulesNote": "string (0..300)",
+        "themeKey": "enum: forest_lime | charcoal_red | navy_blue | obsidian_amber | slate_violet",
+        "scheduleMode": "enum: overnight | daytime",
+        "days": "list<map> (1..31)",
+        "createdAt": "server timestamp (immutable)",
+        "updatedAt": "server timestamp"
+      }
+    },
+    "users/{userId}/preferences/state": {
+      "description": "User's active event selection, favorite slot IDs, and notification preferences.",
+      "ownership": "userId == request.auth.uid",
+      "fields": {
+        "userId": "string (must equal userId)",
+        "activeEventId": "string (0..128)",
+        "favIds": "list<string> (0..500)",
+        "alertsEnabled": "boolean",
+        "scope": "enum: fav | all",
+        "leadMinutes": "int (5 | 10 | 15 | 30)",
+        "useLocalTimezone": "boolean",
+        "keepScreenOn": "boolean",
+        "createdAt": "server timestamp (immutable)",
+        "updatedAt": "server timestamp"
+      }
+    },
+    "shared_timetables/{shareCode}": {
+      "description": "Shareable timetable snapshot addressable by uppercase alphanumeric code (single-document get only).",
+      "ownership": "ownerId == request.auth.uid for writes; get allowed for signed-in users with valid code",
+      "fields": {
+        "ownerId": "string (1..128)",
+        "ownerName": "string (0..120)",
+        "event": "map (title, subtitle, rulesNote, themeKey, scheduleMode, days)",
+        "createdAt": "server timestamp (immutable)",
+        "updatedAt": "server timestamp"
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-dystopia-0cad83d4-fad2-40c0-82f1-809851544f45</string>
+    <string name="recaptcha_site_key" translatable="false">6Ldf0EQuAAAAAI5RgQdh86lAkB-EGAdGOx5U1NT5</string>
+</resources>

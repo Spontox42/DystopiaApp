@@ -62,8 +62,8 @@ import com.example.model.EventDay
 import com.example.model.ScheduleBounds
 import com.example.model.Slot
 import com.example.ui.theme.AntonFontFamily
-import com.example.ui.theme.DystopiaPalette
 import com.example.ui.theme.InterFontFamily
+import com.example.ui.theme.LocalEventPalette
 
 @Composable
 fun TimelineView(
@@ -83,6 +83,7 @@ fun TimelineView(
     onAddDay: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     val totalHeightDp = (bounds.yDp(bounds.axisEndMin) + 16f).dp
     val stages = selectedDay.stages
     val useHorizontalScroll = stages.size >= 3
@@ -100,8 +101,8 @@ fun TimelineView(
                     .fillMaxWidth()
                     .padding(top = 10.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(DystopiaPalette.TabTrack)
-                    .border(1.dp, DystopiaPalette.Lime.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    .background(palette.tabTrack)
+                    .border(1.dp, palette.lime.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -111,7 +112,7 @@ fun TimelineView(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp,
-                        color = DystopiaPalette.Ink,
+                        color = palette.ink,
                     ),
                 )
                 Row(
@@ -148,7 +149,7 @@ fun TimelineView(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 12.sp,
-                    color = DystopiaPalette.Dim,
+                    color = palette.dim,
                 ),
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -172,7 +173,7 @@ fun TimelineView(
                 for (hour in bounds.axisStartHour..bounds.axisEndHour) {
                     val yPx = bounds.yDp(hour * 60).dp.toPx()
                     drawLine(
-                        color = DystopiaPalette.Line,
+                        color = palette.line,
                         start = Offset(leftStart, yPx),
                         end = Offset(size.width, yPx),
                         strokeWidth = 1.dp.toPx(),
@@ -191,7 +192,7 @@ fun TimelineView(
                         fontSize = 15.sp,
                         lineHeight = 15.sp,
                         letterSpacing = 0.6.sp,
-                        color = DystopiaPalette.Ink,
+                        color = palette.ink,
                     ),
                     textAlign = TextAlign.End,
                     modifier = Modifier
@@ -255,16 +256,16 @@ fun TimelineView(
                             .height(2.dp)
                             .shadow(
                                 elevation = 8.dp,
-                                ambientColor = DystopiaPalette.NowGlow,
-                                spotColor = DystopiaPalette.NowGlow,
+                                ambientColor = palette.nowGlow,
+                                spotColor = palette.nowGlow,
                             )
-                            .background(DystopiaPalette.Now),
+                            .background(palette.now),
                     )
                     Box(
                         modifier = Modifier
                             .width(40.dp)
                             .clip(RoundedCornerShape(7.dp))
-                            .background(DystopiaPalette.Now)
+                            .background(palette.now)
                             .padding(horizontal = 3.dp, vertical = 3.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -274,7 +275,7 @@ fun TimelineView(
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 11.sp,
-                                color = DystopiaPalette.NowInk,
+                                color = palette.nowInk,
                                 fontFeatureSettings = "tnum",
                             ),
                             maxLines = 1,
@@ -294,14 +295,15 @@ private fun EditActionChip(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     Box(
         modifier = modifier
             .testTag(testTag)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (primary) DystopiaPalette.Lime else DystopiaPalette.Bg2)
+            .background(if (primary) palette.lime else palette.bg2)
             .border(
                 1.dp,
-                if (primary) DystopiaPalette.Lime else DystopiaPalette.Line,
+                if (primary) palette.lime else palette.line,
                 RoundedCornerShape(8.dp),
             )
             .clickable(role = Role.Button, onClick = onClick)
@@ -314,7 +316,7 @@ private fun EditActionChip(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
-                color = if (primary) DystopiaPalette.LimeInk else DystopiaPalette.Ink,
+                color = if (primary) palette.limeInk else palette.ink,
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -337,6 +339,7 @@ private fun StageColumn(
     onEmptyStageAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     Box(modifier = modifier) {
         if (slots.isEmpty()) {
             Column(
@@ -344,8 +347,8 @@ private fun StageColumn(
                     .fillMaxWidth()
                     .padding(top = 44.dp, start = 6.dp, end = 6.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(DystopiaPalette.TabTrack)
-                    .border(1.dp, DystopiaPalette.Line, RoundedCornerShape(10.dp))
+                    .background(palette.tabTrack)
+                    .border(1.dp, palette.line, RoundedCornerShape(10.dp))
                     .clickable(role = Role.Button, onClick = onEmptyStageAdd)
                     .padding(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -356,7 +359,7 @@ private fun StageColumn(
                     style = TextStyle(
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
-                        color = DystopiaPalette.Dim,
+                        color = palette.dim,
                     ),
                     textAlign = TextAlign.Center,
                 )
@@ -366,7 +369,7 @@ private fun StageColumn(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
-                        color = DystopiaPalette.Lime,
+                        color = palette.lime,
                     ),
                 )
             }
@@ -422,6 +425,7 @@ private fun TimelineSlotBlock(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    val palette = LocalEventPalette.current
     val topDp = (bounds.yDp(slot.startMin) + 1f).dp
     val heightDp = (slot.durationMin * bounds.ppm - 2f).coerceAtLeast(32f).dp
 
@@ -480,7 +484,7 @@ private fun TimelineSlotBlock(
         isFlashing -> stageAccent.copy(alpha = flashAlpha)
         isLive -> stageAccent
         editMode -> stageAccent.copy(alpha = 0.65f)
-        else -> DystopiaPalette.BlockBorder
+        else -> palette.blockBorder
     }
 
     Box(
@@ -534,13 +538,13 @@ private fun TimelineSlotBlock(
                     .align(Alignment.TopEnd)
                     .padding(top = 4.dp, end = 4.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(DystopiaPalette.Paper)
+                    .background(palette.paper)
                     .padding(horizontal = 4.dp, vertical = 2.dp),
             ) {
                 Icon(
                     imageVector = Icons.Filled.Edit,
                     contentDescription = null,
-                    tint = DystopiaPalette.PaperInk,
+                    tint = palette.paperInk,
                     modifier = Modifier.size(10.dp),
                 )
             }
@@ -560,7 +564,7 @@ private fun TimelineSlotBlock(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 8.5.sp,
                         letterSpacing = 0.7.sp,
-                        color = DystopiaPalette.LimeInk,
+                        color = palette.limeInk,
                     ),
                 )
             }
@@ -580,7 +584,7 @@ private fun TimelineSlotBlock(
                     fontWeight = FontWeight.Bold,
                     fontSize = if (isSingleColumn) 11.5.sp else 10.sp,
                     letterSpacing = 0.3.sp,
-                    color = DystopiaPalette.BlockInk.copy(alpha = 0.92f),
+                    color = palette.blockInk.copy(alpha = 0.92f),
                     fontFeatureSettings = "tnum",
                 ),
                 maxLines = 1,
@@ -594,7 +598,7 @@ private fun TimelineSlotBlock(
                     fontSize = if (isSingleColumn) 17.sp else 14.5.sp,
                     lineHeight = if (isSingleColumn) 18.sp else 15.5.sp,
                     letterSpacing = 0.4.sp,
-                    color = DystopiaPalette.BlockInk,
+                    color = palette.blockInk,
                 ),
                 maxLines = if (slot.durationMin <= 25) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
@@ -608,7 +612,7 @@ private fun TimelineSlotBlock(
                         fontWeight = FontWeight.Medium,
                         fontSize = 9.5.sp,
                         letterSpacing = 0.3.sp,
-                        color = DystopiaPalette.BlockInk.copy(alpha = 0.85f),
+                        color = palette.blockInk.copy(alpha = 0.85f),
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

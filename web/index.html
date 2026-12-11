@@ -17,20 +17,26 @@
 @font-face{font-family:'Inter';src:url('./assets/fonts/inter.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:swap}
 :root{
   --bg:#07110a; --bg-2:#10200f; --ink:#f2f8e6; --dim:#a6bb95;
+  --glow-top:#2b4b1b; --glow-right:rgba(120,190,60,.16);
   --paper:#fbfdf6; --paper-ink:#0d1a08; --paper-dim:#2d4a14; --paper-accent:#3f7a14;
-  --lime:#b6f04a; --leaf:#5a9526; --moss:#16261a; --line:rgba(226,247,190,.18);
+  --lime:#b6f04a; --lime-ink:#10200a; --leaf:#5a9526; --moss:#16261a; --line:rgba(226,247,190,.18);
   --now:#ff5a3c; --now-ink:#2a0a03;
   --display:'Anton','Impact','Arial Narrow',sans-serif;
   --body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --bar-h:52px;
   color-scheme:dark;
 }
+[data-theme="forest_lime"]{--bg:#07110a;--bg-2:#10200f;--glow-top:#2b4b1b;--glow-right:rgba(120,190,60,.16);--lime:#b6f04a;--lime-ink:#10200a;--leaf:#5a9526;--moss:#16261a;--paper-accent:#3f7a14;--now:#ff5a3c;--now-ink:#2a0a03}
+[data-theme="charcoal_red"]{--bg:#110a0c;--bg-2:#1f1215;--glow-top:#4c181e;--glow-right:rgba(230,57,70,.16);--lime:#ff4d5a;--lime-ink:#2a0407;--leaf:#b82834;--moss:#291316;--paper-accent:#b81d2b;--now:#ffc247;--now-ink:#291b00}
+[data-theme="navy_blue"]{--bg:#090e1a;--bg-2:#111a2e;--glow-top:#1b3363;--glow-right:rgba(59,130,246,.16);--lime:#5ea1ff;--lime-ink:#061630;--leaf:#2a5bb0;--moss:#141e33;--paper-accent:#1d4ed8;--now:#ff5a3c;--now-ink:#2a0a03}
+[data-theme="obsidian_amber"]{--bg:#120e08;--bg-2:#211a10;--glow-top:#473314;--glow-right:rgba(245,158,11,.16);--lime:#ffbe3d;--lime-ink:#261700;--leaf:#b57214;--moss:#261d0f;--paper-accent:#9a5b06;--now:#ff5a3c;--now-ink:#2a0a03}
+[data-theme="slate_violet"]{--bg:#0e0b18;--bg-2:#181229;--glow-top:#342261;--glow-right:rgba(139,92,246,.16);--lime:#b995ff;--lime-ink:#190a36;--leaf:#6b48b8;--moss:#1b152a;--paper-accent:#5b35b5;--now:#ff5a3c;--now-ink:#2a0a03}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{
   margin:0;font-family:var(--body);font-size:14px;line-height:1.4;color:var(--ink);
   background-color:var(--bg);
-  background-image:radial-gradient(ellipse 120% 380px at 50% 0,#2b4b1b 0,rgba(43,75,27,0) 75%),radial-gradient(ellipse 70% 300px at 100% 520px,rgba(120,190,60,.16),transparent 75%);
+  background-image:radial-gradient(ellipse 120% 380px at 50% 0,var(--glow-top) 0,transparent 75%),radial-gradient(ellipse 70% 300px at 100% 520px,var(--glow-right),transparent 75%);
   background-repeat:no-repeat;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
@@ -295,6 +301,7 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
       <span class="conf-pill" id="sel-conf" hidden></span>
       <div class="sel-acts">
         <button class="sbtn" id="sel-copy" type="button">Copier</button>
+        <button class="sbtn" id="sel-ics" type="button">Calendrier .ics</button>
         <button class="sbtn lime" id="sel-share" type="button">Partager</button>
       </div>
     </div>
@@ -373,13 +380,17 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
   <div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="ev-h">
     <div class="top"><h2 id="ev-h">Timetable</h2>
       <button class="ib" id="ev-close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="field" id="ev-tpl-wrap"><span class="lbl">Modèle prêt à l'emploi</span><div class="chips" id="ev-templates"></div></div>
     <div class="field"><label class="lbl" for="ev-title">Nom de l'événement</label><input type="text" id="ev-title" placeholder="Ex: Mon Festival 2026"></div>
     <div class="field"><label class="lbl" for="ev-sub">Lieu / sous-titre (optionnel)</label><input type="text" id="ev-sub" placeholder="Ex: Lyon · Parc Expo"></div>
+    <div class="field"><span class="lbl">Plage horaire</span>
+      <div class="seg"><button class="btn" id="ev-mode-night" type="button" aria-pressed="true">Nuit (12h–12h+)</button><button class="btn" id="ev-mode-day" type="button" aria-pressed="false">Journée (00h–24h)</button></div></div>
+    <div class="field"><span class="lbl">Thème couleur</span><div class="swatches" id="ev-theme-swatches"></div></div>
     <div id="ev-create-extra">
       <div class="field"><label class="lbl" for="ev-date">Date de départ</label><input type="date" id="ev-date"></div>
       <div class="row2">
         <div class="field"><label class="lbl" for="ev-stages">Scènes</label><select id="ev-stages"><option value="1">1 scène</option><option value="2">2 scènes</option><option value="3">3 scènes</option><option value="4">4 scènes</option></select></div>
-        <div class="field"><label class="lbl" for="ev-nights">Soirées</label><select id="ev-nights"><option value="1">1 soirée</option><option value="2">2 soirées</option><option value="3">3 soirées</option><option value="4">4 soirées</option></select></div>
+        <div class="field"><label class="lbl" for="ev-nights">Jours / Soirées</label><select id="ev-nights"><option value="1">1 jour / soirée</option><option value="2">2 jours / soirées</option><option value="3">3 jours / soirées</option><option value="4">4 jours / soirées</option></select></div>
       </div>
     </div>
     <div class="field" id="ev-rules-wrap" hidden><label class="lbl" for="ev-rules">Note / infos horaires (optionnel)</label><input type="text" id="ev-rules" placeholder="Auto si vide"></div>
@@ -390,9 +401,11 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
 <!-- Day Editor Modal -->
 <div class="scrim" id="day-modal" hidden>
   <div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="day-h">
-    <div class="top"><h2 id="day-h">Soirée</h2>
+    <div class="top"><h2 id="day-h">Soirée / Journée</h2>
       <button class="ib" id="day-close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="field"><label class="lbl" for="day-date">Date</label><input type="date" id="day-date"></div>
+    <div class="field"><span class="lbl">Plage horaire</span>
+      <div class="seg"><button class="btn" id="day-mode-night" type="button" aria-pressed="true">Nuit (12h–12h+)</button><button class="btn" id="day-mode-day" type="button" aria-pressed="false">Journée (00h–24h)</button></div></div>
     <div class="field"><label class="lbl" for="day-title">Titre personnalisé (optionnel)</label><input type="text" id="day-title" placeholder="Auto depuis la date si vide"></div>
     <div class="btns">
       <button class="btn danger" id="day-del" hidden>Supprimer</button>
@@ -458,14 +471,18 @@ main.wrap,.hero.wrap,.nb-in.wrap{padding-left:max(16px,env(safe-area-inset-left,
   </div>
 </div>
 
-<!-- JSON Import / Export Modal -->
+<!-- JSON & ICS Import / Export Modal -->
 <div class="scrim" id="json-modal" hidden>
   <div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="json-h">
-    <div class="top"><h2 id="json-h">Import / Export JSON</h2>
+    <div class="top"><h2 id="json-h">Import / Export JSON &amp; .ics</h2>
       <button class="ib" id="json-close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="btns" style="margin-top:12px">
       <button class="btn" id="jn-copy">Copier JSON</button>
       <button class="btn pri" id="jn-dl">Télécharger .json</button>
+    </div>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="jn-ics-all">Calendrier journée (.ics)</button>
+      <button class="btn" id="jn-ics-sel">Sélection (.ics)</button>
     </div>
     <div class="field"><label class="lbl" for="jn-in">Importer un JSON (coller ou fichier)</label>
       <input type="file" id="jn-file" accept=".json,application/json" style="margin-bottom:8px">
@@ -485,8 +502,21 @@ const STAGE_COLORS={
   emerald:{key:"emerald",label:"Émeraude",leaf:"#1e8462",moss:"#11261f",acc:"#4ce0b3"},
   coral:{key:"coral",label:"Corail",leaf:"#c24a32",moss:"#281512",acc:"#ff8369"},
   amber:{key:"amber",label:"Ambre",leaf:"#b87414",moss:"#261d0f",acc:"#ffc252"},
-  cyan:{key:"cyan",label:"Cyan",leaf:"#1a7b99",moss:"#112129",acc:"#5ce1ff"},
+  cyan:{key:"cyan",label:"Bleu",leaf:"#2563eb",moss:"#111c33",acc:"#60a5fa"},
   violet:{key:"violet",label:"Violet",leaf:"#6b48b8",moss:"#1b152a",acc:"#b799ff"}
+};
+const EVENT_THEMES={
+  forest_lime:{key:"forest_lime",label:"Forêt & Citron",bg:"#07110a",acc:"#b6f04a"},
+  charcoal_red:{key:"charcoal_red",label:"Charbon & Rouge",bg:"#110a0c",acc:"#ff4d5a"},
+  navy_blue:{key:"navy_blue",label:"Nuit & Bleu",bg:"#090e1a",acc:"#5ea1ff"},
+  obsidian_amber:{key:"obsidian_amber",label:"Obsidienne & Ambre",bg:"#120e08",acc:"#ffbe3d"},
+  slate_violet:{key:"slate_violet",label:"Ardoise & Violet",bg:"#0e0b18",acc:"#b995ff"}
+};
+const EVENT_TEMPLATES={
+  festival:{key:"festival",label:"Festival",stages:2,days:2,mode:"overnight",theme:"forest_lime"},
+  club:{key:"club",label:"Soirée Club",stages:1,days:1,mode:"overnight",theme:"charcoal_red"},
+  conference:{key:"conference",label:"Conférence",stages:2,days:1,mode:"daytime",theme:"navy_blue"},
+  blank:{key:"blank",label:"Vierge",stages:1,days:1,mode:"overnight",theme:"forest_lime"}
 };
 const FR_MONTHS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const FR_MONTHS_S=["jan","fév","mar","avr","mai","juin","juil","août","sep","oct","nov","déc"];
@@ -496,8 +526,8 @@ const FR_DAYS_S=["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
 const pad=n=>(n<10?"0":"")+n;
 const uid=p=>p+"-"+Math.random().toString(36).slice(2,9);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const toMin=t=>{const p=String(t||"00:00").split(":");const v=(+p[0]||0)*60+(+p[1]||0);return v<720?v+1440:v};
-const toSlotMins=(s,e)=>{const a=toMin(s);let b=toMin(e);if(b<=a)b+=1440;return[a,b]};
+const toMin=(t,mode="overnight")=>{const p=String(t||"00:00").split(":");const v=(+p[0]||0)*60+(+p[1]||0);return mode==="overnight"&&v<720?v+1440:v};
+const toSlotMins=(s,e,mode="overnight")=>{const a=toMin(s,mode);let b=toMin(e,mode);if(b<=a)b+=1440;return[a,b]};
 const fmt=x=>{const m=((Math.floor(x)%1440)+1440)%1440;return pad(Math.floor(m/60))+":"+pad(m%60)};
 const fmtDur=m=>{const h=Math.floor(m/60),r=m%60;return h<=0?r+" min":r===0?h+" h":h+" h "+pad(r)};
 const fmtDateTitle=(y,m,d)=>{const dt=new Date(Date.UTC(y,m-1,d));return FR_DAYS[dt.getUTCDay()]+" "+d+" "+FR_MONTHS[m-1]};
@@ -513,16 +543,18 @@ function makeDefaultLibrary(){
     {id:"thu-main-2245",stageId:stg.id,start:"22:45",end:"00:15",name:"Neg'Marrons",sub:""}
   ];
   return{
-    version:1,
+    version:2,
     activeEventId:"event-default",
     events:[{
       id:"event-default",
       title:"TIMETABLE",
       subtitle:"CONCERT LIVE",
       rulesNote:"",
+      themeKey:"forest_lime",
+      scheduleMode:"overnight",
       days:[{
         id:dId,title:fmtDateTitle(2026,12,10),shortLabel:fmtDateShort(2026,12,10),
-        year:2026,month:12,dayOfMonth:10,stages:[stg],slots
+        year:2026,month:12,dayOfMonth:10,scheduleMode:"overnight",stages:[stg],slots
       }]
     }]
   };
@@ -561,11 +593,19 @@ const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").m
 const activeEvent=()=>library.events.find(e=>e.id===library.activeEventId)||library.events[0];
 let currentDayId=null;
 const activeDay=()=>{const ev=activeEvent();return ev.days.find(d=>d.id===currentDayId)||ev.days[0]};
+const dayMode=d=>(d&&d.scheduleMode)||(activeEvent().scheduleMode)||"overnight";
+function applyEventTheme(ev){
+  const tk=(ev&&ev.themeKey&&EVENT_THEMES[ev.themeKey])?ev.themeKey:"forest_lime";
+  document.documentElement.setAttribute("data-theme",tk);
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute("content",EVENT_THEMES[tk].bg);
+}
 
 function enrichSlots(day){
+  const mode=dayMode(day);
   const stgMap=Object.fromEntries(day.stages.map(s=>[s.id,s]));
   return day.slots.map(sl=>{
-    const [startMin,endMin]=toSlotMins(sl.start,sl.end);
+    const [startMin,endMin]=toSlotMins(sl.start,sl.end,mode);
     const stg=stgMap[sl.stageId]||day.stages[0];
     return Object.assign({},sl,{
       startMin,endMin,durationMin:Math.max(1,endMin-startMin),
@@ -575,8 +615,11 @@ function enrichSlots(day){
 }
 
 function boundsFor(day){
-  const slots=enrichSlots(day);
-  if(!slots.length)return{axisStartMin:19*60,openMin:19*60,closeMin:25*60,axisEndMin:25*60,ppm:2.0};
+  const slots=enrichSlots(day), mode=dayMode(day);
+  if(!slots.length){
+    const t0=mode==="daytime"?9*60:19*60, t1=mode==="daytime"?18*60:25*60;
+    return{axisStartMin:t0,openMin:t0,closeMin:t1,axisEndMin:t1,ppm:2.0};
+  }
   const openMin=Math.min(...slots.map(s=>s.startMin));
   const closeMin=Math.max(...slots.map(s=>s.endMin));
   const axisStartMin=Math.floor(openMin/60)*60;
@@ -873,6 +916,7 @@ function focusSlot(id){
 /* Main refresh */
 function update(force){
   const ev=activeEvent(), day=activeDay(), bounds=boundsFor(day), n=now();
+  applyEventTheme(ev);
   const phase=n<bounds.openMin?"before":n>=bounds.closeMin?"after":"live";
   $("hero-title").textContent=ev.title.toUpperCase();
   $("hero-sub").textContent=ev.subtitle.toUpperCase();
@@ -933,7 +977,7 @@ function update(force){
 }
 
 /* Text parser (identical rules to Android LineupTextParser) */
-function parseLineupText(text,stage){
+function parseLineupText(text,stage,mode="overnight"){
   const timeRe=/\b([01]?\d|2[0-3])\s*[:hH]\s*([0-5]\d)\b/g;
   const durRe=/(\s*[\[(]?\d+\s*(?:min|mn|m|')[\])]?|\s*\d+\s*h\s*\d{0,2})$/i;
   const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
@@ -941,10 +985,10 @@ function parseLineupText(text,stage){
   lines.forEach(line=>{
     const matches=[...line.matchAll(timeRe)];
     if(!matches.length)return;
-    const f=matches[0], startStr=pad(+f[1])+":"+f[2], startMin=toMin(startStr);
+    const f=matches[0], startStr=pad(+f[1])+":"+f[2], startMin=toMin(startStr,mode);
     let endMin=null, lastEnd=f.index+f[0].length;
     if(matches.length>=2){
-      const s=matches[1], endStr=pad(+s[1])+":"+s[2], rawE=toMin(endStr);
+      const s=matches[1], endStr=pad(+s[1])+":"+s[2], rawE=toMin(endStr,mode);
       endMin=rawE<=startMin?rawE+1440:rawE;
       lastEnd=s.index+s[0].length;
     }
@@ -993,21 +1037,70 @@ function openManager(){
   $("mgr").hidden=false;
 }
 
-let evCreating=false;
+let evCreating=false, chosenTemplate="festival", chosenEvMode="overnight", chosenEvTheme="forest_lime";
+function syncEvModeButtons(){
+  $("ev-mode-night").setAttribute("aria-pressed",chosenEvMode==="overnight");
+  $("ev-mode-day").setAttribute("aria-pressed",chosenEvMode==="daytime");
+}
+function renderEventThemes(){
+  const box=$("ev-theme-swatches");box.innerHTML="";
+  Object.values(EVENT_THEMES).forEach(t=>{
+    const b=document.createElement("button");b.type="button";b.className="swatch";
+    b.style.background=t.acc;b.style.borderColor=t.bg;b.title=t.label;
+    b.setAttribute("aria-checked",chosenEvTheme===t.key);b.textContent=chosenEvTheme===t.key?"✓":"";
+    b.addEventListener("click",()=>{chosenEvTheme=t.key;renderEventThemes()});
+    box.appendChild(b);
+  });
+}
+function renderEventTemplates(){
+  const box=$("ev-templates");box.innerHTML="";
+  Object.values(EVENT_TEMPLATES).forEach(tpl=>{
+    const b=document.createElement("button");b.type="button";b.className="chip";
+    b.textContent=tpl.label;b.setAttribute("aria-pressed",chosenTemplate===tpl.key);
+    b.addEventListener("click",()=>{
+      chosenTemplate=tpl.key;
+      $("ev-stages").value=String(tpl.stages);
+      $("ev-nights").value=String(tpl.days);
+      chosenEvMode=tpl.mode;chosenEvTheme=tpl.theme;
+      syncEvModeButtons();renderEventThemes();renderEventTemplates();
+    });
+    box.appendChild(b);
+  });
+}
+function buildTemplateSlots(tplKey,stages){
+  const s0=stages[0], s1=stages[1];if(!s0)return[];
+  if(tplKey==="festival"){
+    const out=[{id:uid("sl"),stageId:s0.id,start:"19:30",end:"20:30",name:"Ouverture",sub:"Warm-up"},{id:uid("sl"),stageId:s0.id,start:"21:00",end:"22:30",name:"Headliner",sub:"Live"}];
+    if(s1)out.push({id:uid("sl"),stageId:s1.id,start:"20:00",end:"21:30",name:"Guest DJ",sub:"DJ Set"},{id:uid("sl"),stageId:s1.id,start:"22:30",end:"00:00",name:"Closing Set",sub:""});
+    return out;
+  }
+  if(tplKey==="club")return[{id:uid("sl"),stageId:s0.id,start:"22:00",end:"23:30",name:"Warm-Up Resident",sub:""},{id:uid("sl"),stageId:s0.id,start:"23:30",end:"01:30",name:"Main Guest",sub:"Extended"},{id:uid("sl"),stageId:s0.id,start:"01:30",end:"03:30",name:"Closing",sub:""}];
+  if(tplKey==="conference"){
+    const out=[{id:uid("sl"),stageId:s0.id,start:"09:00",end:"10:00",name:"Accueil & Keynote",sub:"Plénière"},{id:uid("sl"),stageId:s0.id,start:"10:30",end:"12:00",name:"Table Ronde",sub:""},{id:uid("sl"),stageId:s0.id,start:"14:00",end:"15:30",name:"Session Après-Midi",sub:""}];
+    if(s1)out.push({id:uid("sl"),stageId:s1.id,start:"10:30",end:"12:00",name:"Atelier Pratique",sub:"Workshop"},{id:uid("sl"),stageId:s1.id,start:"14:00",end:"16:00",name:"Démonstrations",sub:""});
+    return out;
+  }
+  return[];
+}
 function openEventModal(create){
   evCreating=create;closeAllModals();
   $("ev-h").textContent=create?"Nouveau timetable":"Modifier le timetable";
+  $("ev-tpl-wrap").hidden=!create;
   $("ev-create-extra").hidden=!create;
   $("ev-rules-wrap").hidden=create;
   if(create){
-    const d=new Date();
+    const d=new Date();chosenTemplate="festival";chosenEvMode="overnight";chosenEvTheme="forest_lime";
     $("ev-title").value="";$("ev-sub").value="";
     $("ev-date").value=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-    $("ev-stages").value="1";$("ev-nights").value="1";
+    $("ev-stages").value="2";$("ev-nights").value="2";
+    renderEventTemplates();
   }else{
     const ev=activeEvent();
+    chosenEvMode=ev.scheduleMode||"overnight";
+    chosenEvTheme=ev.themeKey||"forest_lime";
     $("ev-title").value=ev.title;$("ev-sub").value=ev.subtitle||"";$("ev-rules").value=ev.rulesNote||"";
   }
+  syncEvModeButtons();renderEventThemes();
   $("ev-modal").hidden=false;$("ev-title").focus();
 }
 function saveEventModal(){
@@ -1022,26 +1115,38 @@ function saveEventModal(){
       const c=new Date(dt.getTime()+i*86400000);
       const y=c.getUTCFullYear(),m=c.getUTCMonth()+1,dd=c.getUTCDate();
       const stages=[];
-      for(let j=0;j<sc;j++)stages.push({id:uid("stg"),name:sc===1?"Scène principale":"Scène "+(j+1),color:colKeys[j%colKeys.length]});
-      days.push({id:uid("day"),title:fmtDateTitle(y,m,dd),shortLabel:fmtDateShort(y,m,dd),year:y,month:m,dayOfMonth:dd,stages,slots:[]});
+      for(let j=0;j<sc;j++){
+        const nm=chosenTemplate==="conference"?(j===0?"Auditorium":j===1?"Atelier":"Salle "+(j+1)):(sc===1?"Scène principale":"Scène "+(j+1));
+        stages.push({id:uid("stg"),name:nm,color:colKeys[j%colKeys.length]});
+      }
+      const sls=buildTemplateSlots(chosenTemplate,stages);
+      sls.forEach(s=>favs.add(s.id));
+      days.push({id:uid("day"),title:fmtDateTitle(y,m,dd),shortLabel:fmtDateShort(y,m,dd),year:y,month:m,dayOfMonth:dd,scheduleMode:chosenEvMode,stages,slots:sls});
     }
-    const newEv={id:uid("evt"),title:title||"Mon Événement",subtitle:sub,rulesNote:"",days};
+    const newEv={id:uid("evt"),title:title||(chosenTemplate==="conference"?"Conférence Journée":"Mon Événement"),subtitle:sub,rulesNote:"",themeKey:chosenEvTheme,scheduleMode:chosenEvMode,days};
     library.events.push(newEv);library.activeEventId=newEv.id;currentDayId=days[0].id;
     editMode=true;saveLib();closeAllModals();buildTimeline();update(true);
     toast("Nouveau timetable : "+newEv.title);
   }else{
     const ev=activeEvent();
     ev.title=title||ev.title;ev.subtitle=sub;ev.rulesNote=$("ev-rules").value.trim();
-    saveLib();closeAllModals();update(true);toast("Modifications enregistrées");
+    ev.themeKey=chosenEvTheme;ev.scheduleMode=chosenEvMode;
+    ev.days.forEach(d=>{d.scheduleMode=chosenEvMode});
+    saveLib();closeAllModals();buildTimeline();update(true);toast("Modifications enregistrées");
   }
 }
 
 /* Day Modal */
-let editingDayId=null;
+let editingDayId=null, chosenDayMode="overnight";
+function syncDayModeButtons(){
+  $("day-mode-night").setAttribute("aria-pressed",chosenDayMode==="overnight");
+  $("day-mode-day").setAttribute("aria-pressed",chosenDayMode==="daytime");
+}
 function openDayModal(day){
   editingDayId=day?day.id:null;closeAllModals();
-  $("day-h").textContent=day?"Modifier la soirée":"Ajouter une soirée";
+  $("day-h").textContent=day?"Modifier la journée / soirée":"Ajouter une journée / soirée";
   const base=day||activeDay();
+  chosenDayMode=dayMode(base);syncDayModeButtons();
   const iso=day?(day.year+"-"+pad(day.month)+"-"+pad(day.dayOfMonth)):(()=>{const c=new Date(Date.UTC(base.year,base.month-1,base.dayOfMonth)+86400000);return c.getUTCFullYear()+"-"+pad(c.getUTCMonth()+1)+"-"+pad(c.getUTCDate())})();
   $("day-date").value=iso;
   $("day-title").value=day?day.title:"";
@@ -1056,15 +1161,15 @@ function saveDayModal(){
   const ev=activeEvent();
   if(!editingDayId){
     const clonedStg=activeDay().stages.map(s=>({id:uid("stg"),name:s.name,color:s.color}));
-    const nd={id:uid("day"),title,shortLabel,year:y,month:m,dayOfMonth:d,stages:clonedStg,slots:[]};
+    const nd={id:uid("day"),title,shortLabel,year:y,month:m,dayOfMonth:d,scheduleMode:chosenDayMode,stages:clonedStg,slots:[]};
     ev.days.push(nd);
     currentDayId=nd.id;
   }else{
     const t=ev.days.find(x=>x.id===editingDayId);
-    if(t){t.year=y;t.month=m;t.dayOfMonth=d;t.title=title;t.shortLabel=shortLabel}
+    if(t){t.year=y;t.month=m;t.dayOfMonth=d;t.title=title;t.shortLabel=shortLabel;t.scheduleMode=chosenDayMode}
   }
   ev.days.sort((a,b)=>(a.year*10000+a.month*100+a.dayOfMonth)-(b.year*10000+b.month*100+b.dayOfMonth));
-  saveLib();closeAllModals();buildTimeline();update(true);toast("Soirée enregistrée");
+  saveLib();closeAllModals();buildTimeline();update(true);toast("Enregistré");
 }
 
 /* Stage Modal */
@@ -1103,15 +1208,17 @@ function saveStageModal(){
 /* Slot Modal */
 let editingSlotId=null;
 function updateOverlapWarn(){
-  const day=activeDay(), stgId=$("sl-stage").value, sStr=$("sl-start").value||"20:00", eStr=$("sl-end").value||"20:45";
-  const [sMin,eMin]=toSlotMins(sStr,eStr);
+  const day=activeDay(), mode=dayMode(day), stgId=$("sl-stage").value;
+  const defStart=mode==="daytime"?"09:00":"20:00", defEnd=mode==="daytime"?"09:45":"20:45";
+  const sStr=$("sl-start").value||defStart, eStr=$("sl-end").value||defEnd;
+  const [sMin,eMin]=toSlotMins(sStr,eStr,mode);
   const ov=enrichSlots(day).filter(x=>x.stageId===stgId&&x.id!==editingSlotId&&sMin<x.endMin&&x.startMin<eMin);
   $("sl-warn").hidden=!ov.length;
   if(ov.length)$("sl-warn").textContent="Attention : chevauchement avec "+ov.map(x=>x.name).join(", ");
 }
 function openSlotModal(slot,defStageId){
   editingSlotId=slot?slot.id:null;closeAllModals();
-  const day=activeDay();
+  const day=activeDay(), mode=dayMode(day);
   $("slot-h").textContent=slot?"Modifier le set":"Ajouter un set";
   const sel=$("sl-stage");sel.innerHTML="";
   day.stages.forEach(st=>{const o=document.createElement("option");o.value=st.id;o.textContent=st.name;sel.appendChild(o)});
@@ -1123,14 +1230,14 @@ function openSlotModal(slot,defStageId){
     $("sl-sub").value=slot.sub||"";$("sl-fav").checked=favs.has(slot.id);
   }else{
     const last=enrichSlots(day).filter(x=>x.stageId===stgId).reduce((m,x)=>Math.max(m,x.endMin),0);
-    const sDef=last?last+15:toMin("20:00");
+    const sDef=last?last+15:toMin(mode==="daytime"?"09:00":"20:00",mode);
     $("sl-name").value="";$("sl-start").value=fmt(sDef);$("sl-end").value=fmt(sDef+45);
     $("sl-sub").value="";$("sl-fav").checked=true;
   }
   const durs=$("sl-durs");durs.innerHTML="";
   [30,45,60,75,90,120].forEach(m=>{
     const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=m+"'";
-    b.addEventListener("click",()=>{const s=toMin($("sl-start").value||"20:00");$("sl-end").value=fmt(s+m);updateOverlapWarn()});
+    b.addEventListener("click",()=>{const s=toMin($("sl-start").value||(mode==="daytime"?"09:00":"20:00"),mode);$("sl-end").value=fmt(s+m);updateOverlapWarn()});
     durs.appendChild(b);
   });
   $("sl-del").hidden=!slot;
@@ -1165,7 +1272,7 @@ function openBulkModal(defStageId){
 }
 function refreshBulkPreview(){
   const day=activeDay(), stg=day.stages.find(s=>s.id===$("bk-stage").value)||day.stages[0];
-  const parsed=parseLineupText($("bk-text").value,stg);
+  const parsed=parseLineupText($("bk-text").value,stg,dayMode(day));
   $("bk-prev").textContent=parsed.length+" set(s) détecté(s)"+(parsed.length?(" : "+parsed.slice(0,3).map(s=>s.start+" "+s.name).join(", ")+(parsed.length>3?"…":"")):"");
 }
 
@@ -1242,7 +1349,11 @@ $("mgr-dup").addEventListener("click",()=>{
 $("mgr-json").addEventListener("click",openJsonModal);
 
 $("ev-close").addEventListener("click",closeAllModals);$("ev-cancel").addEventListener("click",closeAllModals);$("ev-save").addEventListener("click",saveEventModal);
+$("ev-mode-night").addEventListener("click",()=>{chosenEvMode="overnight";syncEvModeButtons()});
+$("ev-mode-day").addEventListener("click",()=>{chosenEvMode="daytime";syncEvModeButtons()});
 $("day-close").addEventListener("click",closeAllModals);$("day-cancel").addEventListener("click",closeAllModals);$("day-save").addEventListener("click",saveDayModal);
+$("day-mode-night").addEventListener("click",()=>{chosenDayMode="overnight";syncDayModeButtons()});
+$("day-mode-day").addEventListener("click",()=>{chosenDayMode="daytime";syncDayModeButtons()});
 $("day-del").addEventListener("click",()=>{
   const ev=activeEvent();if(ev.days.length<=1)return;
   ev.days=ev.days.filter(d=>d.id!==editingDayId);currentDayId=ev.days[0].id;
@@ -1267,11 +1378,29 @@ $("bulk-close").addEventListener("click",closeAllModals);$("bk-cancel").addEvent
 $("bk-text").addEventListener("input",refreshBulkPreview);$("bk-stage").addEventListener("change",refreshBulkPreview);
 $("bk-go").addEventListener("click",()=>{
   const day=activeDay(),stg=day.stages.find(s=>s.id===$("bk-stage").value)||day.stages[0];
-  const parsed=parseLineupText($("bk-text").value,stg);
+  const parsed=parseLineupText($("bk-text").value,stg,dayMode(day));
   if(!parsed.length){toast("Aucun horaire détecté");return}
   parsed.forEach(sl=>{day.slots.push(sl);if($("bk-fav").checked)favs.add(sl.id)});
   saveLib();closeAllModals();buildTimeline();update(true);toast(parsed.length+" sets importés");
 });
+
+function formatIcsDate(day,eventMin){
+  const dt=new Date(Date.UTC(day.year,day.month-1,day.dayOfMonth,0,0,0)+eventMin*60000);
+  return dt.getUTCFullYear()+pad(dt.getUTCMonth()+1)+pad(dt.getUTCDate())+"T"+pad(dt.getUTCHours())+pad(dt.getUTCMinutes())+"00";
+}
+function escapeIcs(s){return String(s||"").replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,")}
+function downloadIcs(selOnly){
+  const ev=activeEvent(), day=activeDay(), slots=enrichSlots(day).filter(s=>!selOnly||favs.has(s.id)).sort((a,b)=>a.startMin-b.startMin);
+  if(!slots.length){toast("Aucun set à exporter");return}
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Timetable Live//FR","CALSCALE:GREGORIAN"];
+  slots.forEach(s=>{
+    lines.push("BEGIN:VEVENT","UID:"+s.id+"@timetablelive","SUMMARY:"+escapeIcs(s.name+" · "+s.stageName),"DTSTART:"+formatIcsDate(day,s.startMin),"DTEND:"+formatIcsDate(day,s.endMin),"LOCATION:"+escapeIcs(ev.subtitle?s.stageName+" — "+ev.subtitle:s.stageName),"DESCRIPTION:"+escapeIcs(ev.title+(s.sub?" · "+s.sub:"")),"END:VEVENT");
+  });
+  lines.push("END:VCALENDAR");
+  const blob=new Blob([lines.join("\r\n")],{type:"text/calendar;charset=utf-8"}),url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=((ev.title||"timetable")+"-"+day.shortLabel+(selOnly?"-selection":"")).toLowerCase().replace(/[^a-z0-9]+/g,"-")+".ics";
+  a.click();URL.revokeObjectURL(url);toast("Calendrier .ics téléchargé");
+}
 
 $("json-close").addEventListener("click",closeAllModals);$("jn-cancel").addEventListener("click",closeAllModals);
 $("jn-copy").addEventListener("click",()=>{const j=JSON.stringify(activeEvent(),null,2);navigator.clipboard?.writeText(j).then(()=>toast("JSON copié")).catch(()=>{})});
@@ -1280,6 +1409,8 @@ $("jn-dl").addEventListener("click",()=>{
   const a=document.createElement("a");a.href=url;a.download=(activeEvent().title||"timetable").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".json";
   a.click();URL.revokeObjectURL(url);
 });
+$("jn-ics-all").addEventListener("click",()=>downloadIcs(false));
+$("jn-ics-sel").addEventListener("click",()=>downloadIcs(true));
 $("jn-file").addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;f.text().then(t=>{$("jn-in").value=t})});
 $("jn-import").addEventListener("click",()=>doJsonImport($("jn-in").value));
 
@@ -1302,6 +1433,7 @@ function selectionShareText(){
   return txt.trim();
 }
 $("sel-copy").addEventListener("click",()=>{const t=selectionShareText();if(t)navigator.clipboard?.writeText(t).then(()=>toast("Sélection copiée"))});
+$("sel-ics").addEventListener("click",()=>downloadIcs(true));
 $("sel-share").addEventListener("click",()=>{const t=selectionShareText();if(!t)return;if(navigator.share)navigator.share({title:activeEvent().title,text:t}).catch(()=>{});else navigator.clipboard?.writeText(t).then(()=>toast("Sélection copiée"))});
 
 $("nowbtn").addEventListener("click",()=>scrollToNow(true));
@@ -1320,7 +1452,7 @@ $("s-lead").addEventListener("change",e=>{prefs.lead=+e.target.value;savePrefs()
 $("s-wake").addEventListener("change",e=>{prefs.wake=e.target.checked;save("dys-prefs-v1",prefs);if(prefs.wake)wake();else if(wl){wl.release();wl=null}});
 $("perm-b").addEventListener("click",()=>{try{if(!("Notification" in window)){syncSettings();return}Promise.resolve(Notification.requestPermission()).then(syncSettings,syncSettings)}catch(e){syncSettings()}});
 $("s-test").addEventListener("click",()=>{const n=now(),s=nextSlot(n)||enrichSlots(activeDay())[0];if(!s){toast("Aucun set programmé");return}closeSettings();enqueue(s)});
-$("sim-go").addEventListener("click",()=>{const v=$("s-sim").value;if(!v)return;sim={base:toMin(v),at:Date.now()};alerted.clear();save("dys-alerted-v1",[]);closeSettings();update(true);scrollToNow(false)});
+$("sim-go").addEventListener("click",()=>{const v=$("s-sim").value;if(!v)return;sim={base:toMin(v,dayMode(activeDay())),at:Date.now()};alerted.clear();save("dys-alerted-v1",[]);closeSettings();update(true);scrollToNow(false)});
 $("sim-off").addEventListener("click",()=>{sim=null;alerted.clear();save("dys-alerted-v1",[]);closeSettings();update(true);scrollToNow(false)});
 $("s-reset").addEventListener("click",()=>{activeDay().slots.forEach(sl=>favs.add(sl.id));saveLib();toast("Tous les sets sélectionnés");update(true)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAllModals()});

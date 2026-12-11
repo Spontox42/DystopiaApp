@@ -1,10 +1,14 @@
 package com.example.ui
 
 import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import android.net.Uri
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
+import com.example.data.CloudSyncState
+import com.example.data.CloudTimetableRepository
 import com.example.data.DystopiaPreferencesRepository
+import com.example.data.PosterScannerRepository
 import com.example.model.ActiveTab
 import com.example.model.AlertScope
 import com.example.model.DystopiaPrefs
@@ -12,15 +16,20 @@ import com.example.model.DystopiaSchedule
 import com.example.model.EventDay
 import com.example.model.EventPhase
 import com.example.model.EventStage
+import com.example.model.EventTemplate
+import com.example.model.EventTheme
 import com.example.model.LineupTextParser
 import com.example.model.ScheduleBounds
+import com.example.model.ScheduleMode
 import com.example.model.SelectionListItem
 import com.example.model.SimClock
 import com.example.model.Slot
 import com.example.model.StageColor
 import com.example.model.TimetableEvent
+import com.example.model.TimetableIcsExporter
 import com.example.model.TimetableJsonCodec
 import com.example.model.TimetableLibrary
+import com.example.util.SetAlarmScheduler
 import com.example.widget.DystopiaWidgetCoordinator
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -43,6 +52,14 @@ sealed interface EditorModal {
     data class SlotEditor(val slot: Slot?, val defaultStageId: String) : EditorModal
     data class BulkImport(val defaultStageId: String) : EditorModal
     data object JsonTransfer : EditorModal
+    data object PosterScan : EditorModal
+}
+
+sealed interface PosterScanState {
+    data object Idle : PosterScanState
+    data object Scanning : PosterScanState
+    data class Preview(val event: TimetableEvent) : PosterScanState
+    data class Error(val message: String) : PosterScanState
 }
 
 data class DystopiaUiState(
@@ -74,6 +91,10 @@ data class DystopiaUiState(
     val toastMessage: String? = null,
     val simHour: Int = 20,
     val simMinute: Int = 45,
+    val cloudSyncState: CloudSyncState = CloudSyncState.Loading,
+    val scanState: PosterScanState = PosterScanState.Idle,
+    val lastShareCode: String? = null,
+    val shareBusy: Boolean = false,
 )
 
 sealed interface DystopiaEvent {
@@ -82,9 +103,14 @@ sealed interface DystopiaEvent {
     data class AlertTriggered(val slot: Slot, val diffMinutes: Double) : DystopiaEvent
 }
 
-class DystopiaViewModel(application: Application) : AndroidViewModel(application) {
+class DystopiaViewModel(
+    application: Application,
+    private val userId: String,
+) : ViewModel() {
     private val appContext = application.applicationContext
     private val repository = DystopiaPreferencesRepository(appContext)
+    private val cloudRepository = CloudTimetableRepository(appContext)
+    private val posterScanner = PosterScannerRepository(appContext)
 
     private var library: TimetableLibrary = DystopiaSchedule.createDefaultLibrary()
     private var selectedDayId: String = library.activeEvent.days.first().id
@@ -103,12 +129,18 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     private var toastMessage: String? = null
     private var simHour: Int = 20
     private var simMinute: Int = 45
+    private var cloudSyncState: CloudSyncState = CloudSyncState.Loading
+    private var scanState: PosterScanState = PosterScanState.Idle
+    private var lastShareCode: String? = null
+    private var shareBusy: Boolean = false
     private var pendingDeepLinkTab: ActiveTab? = null
     private var pendingDeepLinkDayId: String? = null
     private var initialLoadComplete: Boolean = false
+    private var cloudHydratedOnce: Boolean = false
 
     private var toastJob: Job? = null
     private var flashJob: Job? = null
+    private var scanJob: Job? = null
 
     private val _uiState = MutableStateFlow(computeState(currentMinutes()))
     val uiState: StateFlow<DystopiaUiState> = _uiState.asStateFlow()
@@ -140,6 +172,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
                 repository.savePrefs(prefs)
             }
             initialLoadComplete = true
+            rescheduleBackgroundAlarms()
             refresh(checkForAlerts = true)
 
             val day = currentDay()
@@ -148,6 +181,96 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             if (n0 >= bounds.openMin && n0 < bounds.closeMin) {
                 _events.tryEmit(DystopiaEvent.ScrollToNow(smooth = false))
             }
+
+            // Migrate existing device library to cloud if this user has no cloud events yet
+            cloudRepository.migrateLocalLibraryIfEmpty(
+                userId = userId,
+                localLibrary = library,
+                localFavIds = favIds,
+                localPrefs = prefs,
+            ).onFailure { err ->
+                cloudSyncState = CloudSyncState.Error(err.message ?: "Erreur de migration cloud")
+                refresh(checkForAlerts = false)
+            }
+
+            // Real-time cloud events listener
+            launch {
+                cloudRepository.observeUserEvents(userId).collect { result ->
+                    result.onSuccess { remoteEvents ->
+                        cloudSyncState = CloudSyncState.Synced
+                        if (remoteEvents.isNotEmpty()) {
+                            val nextActiveId = if (remoteEvents.any { it.id == library.activeEventId }) {
+                                library.activeEventId
+                            } else {
+                                remoteEvents.first().id
+                            }
+                            library = TimetableLibrary(events = remoteEvents, activeEventId = nextActiveId)
+                            val known = DystopiaSchedule.knownIdsForLibrary(library)
+                            if (cloudHydratedOnce) {
+                                favIds = favIds.filter { it in known }.toSet()
+                            } else {
+                                cloudHydratedOnce = true
+                            }
+                            val active = library.activeEvent
+                            if (active.days.none { it.id == selectedDayId }) {
+                                selectedDayId = DystopiaSchedule.defaultDayFor(active, prefs.useLocalTimezone).id
+                            }
+                            repository.saveLibrary(library)
+                            repository.saveFavIds(favIds)
+                            DystopiaWidgetCoordinator.requestUpdateAll(appContext)
+                            rescheduleBackgroundAlarms()
+                        }
+                        refresh(checkForAlerts = false)
+                    }.onFailure { err ->
+                        cloudSyncState = CloudSyncState.Error(err.message ?: "Synchronisation indisponible")
+                        refresh(checkForAlerts = false)
+                    }
+                }
+            }
+
+            // Real-time cloud preferences listener
+            launch {
+                cloudRepository.observeUserPreferences(userId).collect { result ->
+                    result.onSuccess { remotePrefs ->
+                        if (remotePrefs != null) {
+                            val known = DystopiaSchedule.knownIdsForLibrary(library)
+                            favIds = remotePrefs.favIds.filter { it in known }.toSet()
+                            val targetEventId = if (
+                                remotePrefs.activeEventId.isNotBlank() &&
+                                library.events.any { it.id == remotePrefs.activeEventId }
+                            ) {
+                                remotePrefs.activeEventId
+                            } else {
+                                library.activeEventId
+                            }
+                            if (targetEventId != library.activeEventId) {
+                                library = library.copy(activeEventId = targetEventId)
+                                val active = library.activeEvent
+                                if (active.days.none { it.id == selectedDayId }) {
+                                    selectedDayId = DystopiaSchedule.defaultDayFor(active, remotePrefs.useLocalTimezone).id
+                                }
+                                repository.saveLibrary(library)
+                            }
+                            prefs = prefs.copy(
+                                alertsEnabled = remotePrefs.alertsEnabled,
+                                scope = remotePrefs.scope,
+                                leadMinutes = remotePrefs.leadMinutes,
+                                useLocalTimezone = remotePrefs.useLocalTimezone,
+                                keepScreenOn = remotePrefs.keepScreenOn,
+                            )
+                            repository.saveFavIds(favIds)
+                            repository.savePrefs(prefs)
+                            DystopiaWidgetCoordinator.requestUpdateAll(appContext)
+                            rescheduleBackgroundAlarms()
+                            refresh(checkForAlerts = false)
+                        }
+                    }.onFailure { err ->
+                        cloudSyncState = CloudSyncState.Error(err.message ?: "Préférences cloud indisponibles")
+                        refresh(checkForAlerts = false)
+                    }
+                }
+            }
+
             while (isActive) {
                 delay(1000L)
                 refresh(checkForAlerts = true)
@@ -230,6 +353,19 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             toastMessage = toastMessage,
             simHour = simHour,
             simMinute = simMinute,
+            cloudSyncState = cloudSyncState,
+            scanState = scanState,
+            lastShareCode = lastShareCode,
+            shareBusy = shareBusy,
+        )
+    }
+
+    private fun rescheduleBackgroundAlarms() {
+        SetAlarmScheduler.rescheduleForEvent(
+            context = appContext,
+            event = currentEvent(),
+            favIds = favIds,
+            prefs = prefs,
         )
     }
 
@@ -261,26 +397,76 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         nextLibrary: TimetableLibrary,
         nextFavs: Set<String> = favIds,
         syncWidgets: Boolean = true,
+        changedEvents: List<TimetableEvent> = emptyList(),
+        deletedEventId: String? = null,
+        syncPrefsToCloud: Boolean = true,
     ) {
         library = nextLibrary
         val known = DystopiaSchedule.knownIdsForLibrary(library)
         favIds = nextFavs.filter { it in known }.toSet()
         val libSnap = library
         val favSnap = favIds
+        val prefsSnap = prefs
+        rescheduleBackgroundAlarms()
         viewModelScope.launch {
             repository.saveLibrary(libSnap)
             repository.saveFavIds(favSnap)
             if (syncWidgets) {
                 DystopiaWidgetCoordinator.requestUpdateAll(appContext)
             }
+            if (deletedEventId != null) {
+                cloudRepository.deleteEvent(userId, deletedEventId).onFailure { err ->
+                    cloudSyncState = CloudSyncState.Error(err.message ?: "Erreur suppression cloud")
+                    refresh(checkForAlerts = false)
+                }
+            }
+            changedEvents.forEach { evt ->
+                cloudRepository.saveEvent(userId, evt).onFailure { err ->
+                    cloudSyncState = CloudSyncState.Error(err.message ?: "Erreur sauvegarde cloud")
+                    refresh(checkForAlerts = false)
+                }
+            }
+            if (syncPrefsToCloud) {
+                cloudRepository.savePreferences(
+                    userId = userId,
+                    activeEventId = libSnap.activeEventId,
+                    favIds = favSnap,
+                    prefs = prefsSnap,
+                ).onFailure { err ->
+                    cloudSyncState = CloudSyncState.Error(err.message ?: "Erreur préférences cloud")
+                    refresh(checkForAlerts = false)
+                }
+            }
         }
         refresh(checkForAlerts = false)
+    }
+
+    private fun syncPrefsOnlyToCloud() {
+        val activeId = library.activeEventId
+        val favSnap = favIds
+        val prefsSnap = prefs
+        rescheduleBackgroundAlarms()
+        viewModelScope.launch {
+            cloudRepository.savePreferences(
+                userId = userId,
+                activeEventId = activeId,
+                favIds = favSnap,
+                prefs = prefsSnap,
+            ).onFailure { err ->
+                cloudSyncState = CloudSyncState.Error(err.message ?: "Erreur préférences cloud")
+                refresh(checkForAlerts = false)
+            }
+        }
     }
 
     private fun updateActiveEvent(transform: (TimetableEvent) -> TimetableEvent) {
         val updated = transform(currentEvent())
         val nextEvents = library.events.map { if (it.id == updated.id) updated else it }
-        persistLibraryAndRefresh(library.copy(events = nextEvents))
+        persistLibraryAndRefresh(
+            nextLibrary = library.copy(events = nextEvents),
+            changedEvents = listOf(updated),
+            syncPrefsToCloud = false,
+        )
     }
 
     private fun updateSelectedDay(transform: (EventDay) -> EventDay) {
@@ -320,12 +506,65 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     fun openEditor(modal: EditorModal) {
         editorModal = modal
         settingsOpen = false
+        if (modal is EditorModal.JsonTransfer) {
+            lastShareCode = null
+        }
+        if (modal is EditorModal.PosterScan) {
+            scanState = PosterScanState.Idle
+        }
         refresh(checkForAlerts = false)
     }
 
     fun closeEditor() {
+        scanJob?.cancel()
         editorModal = EditorModal.None
+        scanState = PosterScanState.Idle
         refresh(checkForAlerts = false)
+    }
+
+    // --- AI Poster / Photo Scanner ---
+
+    fun openPosterScan() {
+        openEditor(EditorModal.PosterScan)
+    }
+
+    fun scanPosterUri(imageUri: Uri) {
+        scanJob?.cancel()
+        scanState = PosterScanState.Scanning
+        editorModal = EditorModal.PosterScan
+        refresh(checkForAlerts = false)
+
+        scanJob = viewModelScope.launch {
+            val result = posterScanner.scanPoster(imageUri)
+            result.onSuccess { scanned ->
+                scanState = PosterScanState.Preview(scanned)
+            }.onFailure { err ->
+                scanState = PosterScanState.Error(
+                    err.message?.takeIf { it.isNotBlank() }
+                        ?: appContext.getString(R.string.scan_error_generic),
+                )
+            }
+            refresh(checkForAlerts = false)
+        }
+    }
+
+    fun confirmScannedEvent(editedEvent: TimetableEvent) {
+        val cleanTitle = editedEvent.title.trim().ifBlank { "Programme scanné" }
+        val cleanEvent = editedEvent.copy(title = cleanTitle)
+        val addedFavs = DystopiaSchedule.defaultFavIdsForEvent(cleanEvent)
+        selectedDayId = cleanEvent.days.first().id
+        editMode = true
+        scanState = PosterScanState.Idle
+        editorModal = EditorModal.None
+        persistLibraryAndRefresh(
+            nextLibrary = library.copy(
+                events = library.events + cleanEvent,
+                activeEventId = cleanEvent.id,
+            ),
+            nextFavs = favIds + addedFavs,
+            changedEvents = listOf(cleanEvent),
+        )
+        showToast(appContext.getString(R.string.toast_event_created_format, cleanEvent.title))
     }
 
     // --- Event / Timetable CRUD ---
@@ -334,7 +573,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         val target = library.events.firstOrNull { it.id == eventId } ?: return
         val nextLib = library.copy(activeEventId = target.id)
         selectedDayId = DystopiaSchedule.defaultDayFor(target, prefs.useLocalTimezone).id
-        persistLibraryAndRefresh(nextLib)
+        persistLibraryAndRefresh(nextLibrary = nextLib)
         editorModal = EditorModal.None
         showToast(appContext.getString(R.string.toast_event_switched_format, target.title))
         refresh(checkForAlerts = false)
@@ -348,6 +587,9 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         year: Int,
         month: Int,
         dayOfMonth: Int,
+        scheduleMode: ScheduleMode = ScheduleMode.OVERNIGHT,
+        theme: EventTheme = EventTheme.FOREST_LIME,
+        template: EventTemplate = EventTemplate.BLANK,
     ) {
         val newEvent = DystopiaSchedule.createBlankEvent(
             title = title,
@@ -357,7 +599,11 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             baseYear = year,
             baseMonth = month,
             baseDay = dayOfMonth,
+            scheduleMode = scheduleMode,
+            theme = theme,
+            template = template,
         )
+        val templateFavs = DystopiaSchedule.defaultFavIdsForEvent(newEvent)
         val nextLib = library.copy(
             events = library.events + newEvent,
             activeEventId = newEvent.id,
@@ -365,17 +611,35 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         selectedDayId = newEvent.days.first().id
         editMode = true
         editorModal = EditorModal.None
-        persistLibraryAndRefresh(nextLib)
+        persistLibraryAndRefresh(
+            nextLibrary = nextLib,
+            nextFavs = favIds + templateFavs,
+            changedEvents = listOf(newEvent),
+        )
         showToast(appContext.getString(R.string.toast_event_created_format, newEvent.title))
     }
 
-    fun updateActiveEventMeta(title: String, subtitle: String, rulesNote: String) {
+    fun updateActiveEventMeta(
+        title: String,
+        subtitle: String,
+        rulesNote: String,
+        theme: EventTheme = currentEvent().theme,
+        scheduleMode: ScheduleMode = currentEvent().scheduleMode,
+    ) {
         val cleanTitle = title.trim().ifBlank { currentEvent().title }
         updateActiveEvent { evt ->
+            val updatedDays = if (evt.scheduleMode != scheduleMode) {
+                evt.days.map { day -> DystopiaSchedule.reindexDayScheduleMode(day, scheduleMode) }
+            } else {
+                evt.days
+            }
             evt.copy(
                 title = cleanTitle,
                 subtitle = subtitle.trim(),
                 rulesNote = rulesNote.trim(),
+                theme = theme,
+                scheduleMode = scheduleMode,
+                days = updatedDays,
             )
         }
         editorModal = EditorModal.None
@@ -413,19 +677,25 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         persistLibraryAndRefresh(
             nextLibrary = library.copy(events = library.events + copy, activeEventId = copy.id),
             nextFavs = nextFavs,
+            changedEvents = listOf(copy),
         )
         showToast(appContext.getString(R.string.toast_event_created_format, copy.title))
     }
 
     fun deleteEvent(eventId: String) {
         val remaining = library.events.filterNot { it.id == eventId }
-        val nextEvents = remaining.ifEmpty {
-            listOf(DystopiaSchedule.createBlankEvent(title = "Mon Événement"))
+        val createdFallback = if (remaining.isEmpty()) {
+            DystopiaSchedule.createBlankEvent(title = "Mon Événement")
+        } else {
+            null
         }
+        val nextEvents = remaining.ifEmpty { listOfNotNull(createdFallback) }
         val nextActive = if (library.activeEventId == eventId) nextEvents.first() else library.activeEvent
         selectedDayId = DystopiaSchedule.defaultDayFor(nextActive, prefs.useLocalTimezone).id
         persistLibraryAndRefresh(
             nextLibrary = TimetableLibrary(events = nextEvents, activeEventId = nextActive.id),
+            changedEvents = listOfNotNull(createdFallback),
+            deletedEventId = eventId,
         )
         showToast(appContext.getString(R.string.toast_event_deleted))
     }
@@ -433,10 +703,31 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     fun exportActiveEventJson(): String =
         TimetableJsonCodec.encodeEvent(currentEvent(), pretty = true)
 
+    fun exportActiveDayIcs(selectedOnly: Boolean): String =
+        TimetableIcsExporter.exportDayToIcs(
+            event = currentEvent(),
+            day = currentDay(),
+            favIds = if (selectedOnly) favIds else null,
+            useLocalTimezone = prefs.useLocalTimezone,
+        )
+
+    fun suggestedJsonFilename(): String =
+        "${sanitizeFilename(currentEvent().title)}.json"
+
+    fun suggestedIcsFilename(selectedOnly: Boolean): String {
+        val prefix = sanitizeFilename("${currentEvent().title}-${currentDay().shortLabel}")
+        return if (selectedOnly) "$prefix-selection.ics" else "$prefix.ics"
+    }
+
+    private fun sanitizeFilename(raw: String): String =
+        raw.lowercase()
+            .replace(Regex("[^a-z0-9]+"), "-")
+            .trim('-')
+            .ifBlank { "timetable" }
+
     fun importEventsFromJson(rawJson: String): Int {
         val parsed = TimetableJsonCodec.decodeImportedEvents(rawJson)
         if (parsed.isEmpty()) return 0
-        // Re-ID imported events to avoid colliding with existing ones
         val imported = parsed.map { evt ->
             val newEvtId = DystopiaSchedule.newId("evt")
             val newDays = evt.days.map { day ->
@@ -469,9 +760,63 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
                 activeEventId = firstImported.id,
             ),
             nextFavs = favIds + importedFavs,
+            changedEvents = imported,
         )
         showToast(appContext.getString(R.string.toast_import_success_format, imported.size))
         return imported.size
+    }
+
+    // --- Cloud Share Codes ---
+
+    fun publishActiveEventShareCode(ownerName: String) {
+        if (shareBusy) return
+        shareBusy = true
+        lastShareCode = null
+        refresh(checkForAlerts = false)
+        viewModelScope.launch {
+            val result = cloudRepository.publishSharedTimetable(
+                ownerId = userId,
+                ownerName = ownerName.ifBlank { "Utilisateur" },
+                event = currentEvent(),
+            )
+            shareBusy = false
+            result.onSuccess { code ->
+                lastShareCode = code
+                showToast(appContext.getString(R.string.toast_share_code_created_format, code))
+            }.onFailure { err ->
+                showToast(err.message ?: appContext.getString(R.string.toast_share_error))
+            }
+            refresh(checkForAlerts = false)
+        }
+    }
+
+    fun importFromShareCode(code: String) {
+        if (shareBusy) return
+        val cleanCode = code.trim().uppercase()
+        if (cleanCode.isEmpty()) return
+        shareBusy = true
+        refresh(checkForAlerts = false)
+        viewModelScope.launch {
+            val result = cloudRepository.fetchSharedTimetable(cleanCode)
+            shareBusy = false
+            result.onSuccess { importedEvent ->
+                val importedFavs = DystopiaSchedule.defaultFavIdsForEvent(importedEvent)
+                selectedDayId = importedEvent.days.first().id
+                editorModal = EditorModal.None
+                persistLibraryAndRefresh(
+                    nextLibrary = library.copy(
+                        events = library.events + importedEvent,
+                        activeEventId = importedEvent.id,
+                    ),
+                    nextFavs = favIds + importedFavs,
+                    changedEvents = listOf(importedEvent),
+                )
+                showToast(appContext.getString(R.string.toast_event_created_format, importedEvent.title))
+            }.onFailure { err ->
+                showToast(err.message ?: appContext.getString(R.string.toast_share_not_found))
+                refresh(checkForAlerts = false)
+            }
+        }
     }
 
     // --- Day / Night CRUD ---
@@ -483,6 +828,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         dayOfMonth: Int,
         customTitle: String,
         customShort: String,
+        scheduleMode: ScheduleMode = currentDay().scheduleMode,
     ) {
         val m = month.coerceIn(1, 12)
         val d = dayOfMonth.coerceIn(1, 31)
@@ -506,6 +852,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
                 dayOfMonth = d,
                 stages = clonedStages,
                 slots = emptyList(),
+                scheduleMode = scheduleMode,
             )
             updateActiveEvent { evt ->
                 val sortedDays = (evt.days + newDay).sortedBy { it.year * 10000 + it.month * 100 + it.dayOfMonth }
@@ -518,13 +865,14 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             updateActiveEvent { evt ->
                 val updatedDays = evt.days.map { day ->
                     if (day.id == existingDayId) {
-                        day.copy(
+                        val baseUpdated = day.copy(
                             title = title,
                             shortLabel = shortLabel,
                             year = y,
                             month = m,
                             dayOfMonth = d,
                         )
+                        DystopiaSchedule.reindexDayScheduleMode(baseUpdated, scheduleMode)
                     } else {
                         day
                     }
@@ -623,7 +971,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         val day = currentDay()
         val stage = day.stageById(stageId) ?: day.stages.first()
         val cleanName = name.trim().ifBlank { return }
-        val (startMin, endMin) = DystopiaSchedule.toSlotMinutes(startHhmm, endHhmm)
+        val (startMin, endMin) = DystopiaSchedule.toSlotMinutes(startHhmm, endHhmm, day.scheduleMode)
 
         if (existingSlotId == null) {
             val newSlot = Slot(
@@ -645,6 +993,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             persistLibraryAndRefresh(
                 nextLibrary = library.copy(events = library.events.map { if (it.id == updatedEvt.id) updatedEvt else it }),
                 nextFavs = nextFavs,
+                changedEvents = listOf(updatedEvt),
             )
             showToast(appContext.getString(R.string.toast_slot_added_format, cleanName))
         } else {
@@ -671,6 +1020,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             persistLibraryAndRefresh(
                 nextLibrary = library.copy(events = library.events.map { if (it.id == updatedEvt.id) updatedEvt else it }),
                 nextFavs = nextFavs,
+                changedEvents = listOf(updatedEvt),
             )
             showToast(appContext.getString(R.string.toast_saved))
         }
@@ -688,7 +1038,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     fun bulkImportSlots(rawText: String, stageId: String, addToFavorites: Boolean): Int {
         val day = currentDay()
         val stage = day.stageById(stageId) ?: day.stages.first()
-        val parsed = LineupTextParser.parse(rawText, day.id, stage)
+        val parsed = LineupTextParser.parse(rawText, day.id, stage, day.scheduleMode)
         if (parsed.isEmpty()) return 0
 
         val nextFavs = if (addToFavorites) favIds + parsed.map { it.id } else favIds
@@ -699,6 +1049,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         persistLibraryAndRefresh(
             nextLibrary = library.copy(events = library.events.map { if (it.id == updatedEvt.id) updatedEvt else it }),
             nextFavs = nextFavs,
+            changedEvents = listOf(updatedEvt),
         )
         editorModal = EditorModal.None
         showToast(appContext.getString(R.string.toast_bulk_added_format, parsed.size))
@@ -801,6 +1152,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             repository.saveFavIds(snapshot)
             DystopiaWidgetCoordinator.requestUpdateAll(appContext)
         }
+        syncPrefsOnlyToCloud()
         val msg = if (added) {
             appContext.getString(R.string.toast_added_format, slot.name)
         } else {
@@ -818,6 +1170,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             repository.savePrefs(snapshot)
             DystopiaWidgetCoordinator.requestUpdateAll(appContext)
         }
+        syncPrefsOnlyToCloud()
         val msg = if (newScope == AlertScope.FAV) {
             appContext.getString(R.string.toast_scope_fav)
         } else {
@@ -845,6 +1198,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         prefs = prefs.copy(alertsEnabled = enabled)
         val snapshot = prefs
         viewModelScope.launch { repository.savePrefs(snapshot) }
+        syncPrefsOnlyToCloud()
         refresh(checkForAlerts = true)
     }
 
@@ -855,6 +1209,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             repository.savePrefs(snapshot)
             DystopiaWidgetCoordinator.requestUpdateAll(appContext)
         }
+        syncPrefsOnlyToCloud()
         refresh(checkForAlerts = true)
     }
 
@@ -862,6 +1217,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         prefs = prefs.copy(leadMinutes = minutes)
         val snapshot = prefs
         viewModelScope.launch { repository.savePrefs(snapshot) }
+        syncPrefsOnlyToCloud()
         refresh(checkForAlerts = true)
     }
 
@@ -869,6 +1225,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
         prefs = prefs.copy(keepScreenOn = enabled)
         val snapshot = prefs
         viewModelScope.launch { repository.savePrefs(snapshot) }
+        syncPrefsOnlyToCloud()
         refresh(checkForAlerts = false)
     }
 
@@ -879,6 +1236,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             repository.savePrefs(snapshot)
             DystopiaWidgetCoordinator.requestUpdateAll(appContext)
         }
+        syncPrefsOnlyToCloud()
         refresh(checkForAlerts = true)
     }
 
@@ -905,7 +1263,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
     fun applySimulation(hour: Int = simHour, minute: Int = simMinute) {
         simHour = hour.coerceIn(0, 23)
         simMinute = minute.coerceIn(0, 59)
-        val targetMin = DystopiaSchedule.toEventMinutes(simHour, simMinute).toDouble()
+        val targetMin = DystopiaSchedule.toEventMinutes(simHour, simMinute, currentDay().scheduleMode).toDouble()
         simClock = SimClock(baseMinutes = targetMin, startedAtMillis = System.currentTimeMillis())
         alertedIds.clear()
         viewModelScope.launch { repository.saveAlertedIds(emptySet()) }
@@ -931,6 +1289,7 @@ class DystopiaViewModel(application: Application) : AndroidViewModel(application
             repository.saveFavIds(nextFavs)
             DystopiaWidgetCoordinator.requestUpdateAll(appContext)
         }
+        syncPrefsOnlyToCloud()
         showToast(appContext.getString(R.string.toast_reset_done))
         refresh(checkForAlerts = true)
     }

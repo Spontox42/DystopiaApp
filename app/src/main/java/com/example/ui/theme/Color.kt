@@ -1,6 +1,90 @@
 package com.example.ui.theme
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.example.model.EventTheme
+
+@Immutable
+data class EventPalette(
+    val bg: Color,
+    val bg2: Color,
+    val bgGlowTop: Color,
+    val bgGlowRight: Color,
+    val ink: Color,
+    val logoInk: Color,
+    val logoGlow: Color,
+    val cityInk: Color,
+    val dim: Color,
+    val paper: Color,
+    val paperInk: Color,
+    val paperDim: Color,
+    val paperAccent: Color,
+    val paperStageLabel: Color,
+    val paperBorder: Color,
+    val paperSubtleDivider: Color,
+    val lime: Color,
+    val limeInk: Color,
+    val limeGlow: Color,
+    val leaf: Color,
+    val moss: Color,
+    val blockInk: Color,
+    val blockBorder: Color,
+    val line: Color,
+    val gapBorder: Color,
+    val gapStripe: Color,
+    val tabTrack: Color,
+    val iconButtonBg: Color,
+    val statusBg: Color,
+    val now: Color,
+    val nowInk: Color,
+    val nowGlow: Color,
+    val scrim: Color,
+)
+
+fun EventTheme.toPalette(): EventPalette {
+    val accent = Color(accentHex)
+    val bg = Color(bgHex)
+    val leaf = Color(leafHex)
+    val now = Color(nowHex)
+    return EventPalette(
+        bg = bg,
+        bg2 = Color(bg2Hex),
+        bgGlowTop = Color(glowTopHex),
+        bgGlowRight = Color(glowRightHex),
+        ink = Color(0xFFF3F6FA),
+        logoInk = Color(0xFFF8FAFC),
+        logoGlow = accent.copy(alpha = 0.50f),
+        cityInk = accent.copy(alpha = 0.85f),
+        dim = Color(0xFFA7B1BF),
+        paper = Color(0xFFF9FAF7),
+        paperInk = Color(0xFF101317),
+        paperDim = Color(0xFF3E4754),
+        paperAccent = Color(paperAccentHex),
+        paperStageLabel = leaf,
+        paperBorder = Color(0x47101317),
+        paperSubtleDivider = Color(0x26101317),
+        lime = accent,
+        limeInk = Color(accentInkHex),
+        limeGlow = accent.copy(alpha = 0.50f),
+        leaf = leaf,
+        moss = Color(mossHex),
+        blockInk = Color(0xFFF7FAFD),
+        blockBorder = Color(0x26FFFFFF),
+        line = accent.copy(alpha = 0.18f),
+        gapBorder = accent.copy(alpha = 0.45f),
+        gapStripe = accent.copy(alpha = 0.14f),
+        tabTrack = Color(0x14FFFFFF),
+        iconButtonBg = Color(0x0FFFFFFF),
+        statusBg = bg.copy(alpha = 0.65f),
+        now = now,
+        nowInk = Color(nowInkHex),
+        nowGlow = now.copy(alpha = 0.80f),
+        scrim = Color(0xBD030508),
+    )
+}
+
+val LocalEventPalette = staticCompositionLocalOf { EventTheme.FOREST_LIME.toPalette() }
 
 object DystopiaPalette {
     val Bg = Color(0xFF07110A)

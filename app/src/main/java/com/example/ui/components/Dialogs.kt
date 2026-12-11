@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -50,18 +51,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.R
+import com.example.data.CloudSyncState
 import com.example.model.AlertScope
 import com.example.model.DystopiaPrefs
 import com.example.model.DystopiaSchedule
 import com.example.model.Slot
 import com.example.ui.theme.AntonFontFamily
-import com.example.ui.theme.DystopiaPalette
 import com.example.ui.theme.InterFontFamily
+import com.example.ui.theme.LocalEventPalette
 
 @Composable
 fun AlertOverlayDialog(
@@ -71,6 +74,7 @@ fun AlertOverlayDialog(
     onView: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val palette = LocalEventPalette.current
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -99,7 +103,7 @@ fun AlertOverlayDialog(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.sp,
                             letterSpacing = 1.3.sp,
-                            color = DystopiaPalette.PaperAccent,
+                            color = palette.paperAccent,
                         ),
                     )
                     Text(
@@ -109,7 +113,7 @@ fun AlertOverlayDialog(
                             fontWeight = FontWeight.Normal,
                             fontSize = 34.sp,
                             lineHeight = 36.sp,
-                            color = DystopiaPalette.PaperInk,
+                            color = palette.paperInk,
                         ),
                         modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
                     )
@@ -119,7 +123,7 @@ fun AlertOverlayDialog(
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 15.sp,
-                            color = DystopiaPalette.PaperDim,
+                            color = palette.paperDim,
                             fontFeatureSettings = "tnum",
                         ),
                     )
@@ -127,7 +131,7 @@ fun AlertOverlayDialog(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(DystopiaPalette.Now)
+                            .background(palette.now)
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         Text(
@@ -136,7 +140,7 @@ fun AlertOverlayDialog(
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp,
-                                color = DystopiaPalette.NowInk,
+                                color = palette.nowInk,
                                 fontFeatureSettings = "tnum",
                             ),
                         )
@@ -152,7 +156,7 @@ fun AlertOverlayDialog(
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Normal,
                                 fontSize = 12.sp,
-                                color = DystopiaPalette.PaperDim,
+                                color = palette.paperDim,
                             ),
                             modifier = Modifier.padding(top = 10.dp),
                         )
@@ -191,8 +195,12 @@ fun SettingsOverlayDialog(
     notificationsDeniedBefore: Boolean,
     simHour: Int,
     simMinute: Int,
+    userDisplayName: String,
+    userEmail: String?,
+    cloudSyncState: CloudSyncState,
     onDismiss: () -> Unit,
     onOpenTimetableManager: () -> Unit,
+    onSignOut: () -> Unit,
     onAlertsChanged: (Boolean) -> Unit,
     onScopeChanged: (AlertScope) -> Unit,
     onLeadChanged: (Int) -> Unit,
@@ -205,6 +213,7 @@ fun SettingsOverlayDialog(
     onUseRealTime: () -> Unit,
     onSelectAllDay: () -> Unit,
 ) {
+    val palette = LocalEventPalette.current
     var leadDropdownExpanded by remember { mutableStateOf(false) }
     var simExpanded by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
@@ -213,6 +222,12 @@ fun SettingsOverlayDialog(
         notificationsGranted -> stringResource(R.string.settings_notif_granted)
         notificationsDeniedBefore -> stringResource(R.string.settings_notif_denied)
         else -> stringResource(R.string.settings_notif_not_asked)
+    }
+
+    val syncLabel = when (cloudSyncState) {
+        CloudSyncState.Loading -> stringResource(R.string.cloud_sync_loading)
+        CloudSyncState.Synced -> stringResource(R.string.cloud_sync_ok)
+        is CloudSyncState.Error -> cloudSyncState.message
     }
 
     Dialog(
@@ -240,7 +255,6 @@ fun SettingsOverlayDialog(
                         .verticalScroll(rememberScrollState())
                         .padding(20.dp),
                 ) {
-                    // Header row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -253,7 +267,7 @@ fun SettingsOverlayDialog(
                                 fontWeight = FontWeight.Normal,
                                 fontSize = 24.sp,
                                 letterSpacing = 0.7.sp,
-                                color = DystopiaPalette.PaperInk,
+                                color = palette.paperInk,
                             ),
                             modifier = Modifier.weight(1f),
                         )
@@ -269,17 +283,77 @@ fun SettingsOverlayDialog(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .border(1.dp, DystopiaPalette.PaperBorder, RoundedCornerShape(10.dp)),
+                                    .border(1.dp, palette.paperBorder, RoundedCornerShape(10.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Close,
                                     contentDescription = stringResource(R.string.cd_close),
-                                    tint = DystopiaPalette.PaperInk,
+                                    tint = palette.paperInk,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
+                    }
+
+                    // Cloud account card
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White)
+                            .border(1.dp, palette.paperBorder, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when (cloudSyncState) {
+                                        CloudSyncState.Synced -> palette.paperAccent
+                                        CloudSyncState.Loading -> Color(0xFFB57214)
+                                        is CloudSyncState.Error -> palette.now
+                                    },
+                                ),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = userDisplayName,
+                                style = TextStyle(
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.5.sp,
+                                    color = palette.paperInk,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = buildString {
+                                    if (!userEmail.isNullOrBlank() && userEmail != userDisplayName) {
+                                        append(userEmail).append(" · ")
+                                    }
+                                    append(syncLabel)
+                                },
+                                style = TextStyle(
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 11.5.sp,
+                                    color = palette.paperDim,
+                                ),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        PaperActionButton(
+                            label = stringResource(R.string.auth_sign_out),
+                            primary = false,
+                            onClick = onSignOut,
+                            testTag = "settings_sign_out_button",
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -291,7 +365,6 @@ fun SettingsOverlayDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
 
-                    // Checkbox: Prévenir avant chaque set
                     Spacer(modifier = Modifier.height(12.dp))
                     PaperCheckboxRow(
                         label = stringResource(R.string.settings_alerts_label),
@@ -300,7 +373,6 @@ fun SettingsOverlayDialog(
                         testTag = "settings_alerts_checkbox",
                     )
 
-                    // Segmented control: Artistes concernés
                     Spacer(modifier = Modifier.height(14.dp))
                     FieldLabel(stringResource(R.string.settings_scope_label))
                     Row(
@@ -323,7 +395,6 @@ fun SettingsOverlayDialog(
                         )
                     }
 
-                    // Dropdown: Prévenir X min avant
                     Spacer(modifier = Modifier.height(16.dp))
                     FieldLabel(stringResource(R.string.settings_lead_label))
                     Box(modifier = Modifier.fillMaxWidth()) {
@@ -334,7 +405,7 @@ fun SettingsOverlayDialog(
                                 .testTag("settings_lead_dropdown")
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Color.White)
-                                .border(1.dp, DystopiaPalette.PaperBorder, RoundedCornerShape(12.dp))
+                                .border(1.dp, palette.paperBorder, RoundedCornerShape(12.dp))
                                 .clickable(role = Role.DropdownList) { leadDropdownExpanded = true }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -346,13 +417,13 @@ fun SettingsOverlayDialog(
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 15.sp,
-                                    color = DystopiaPalette.PaperInk,
+                                    color = palette.paperInk,
                                 ),
                             )
                             Icon(
                                 imageVector = Icons.Filled.ArrowDropDown,
                                 contentDescription = null,
-                                tint = DystopiaPalette.PaperInk,
+                                tint = palette.paperInk,
                             )
                         }
                         DropdownMenu(
@@ -369,7 +440,7 @@ fun SettingsOverlayDialog(
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = if (mins == prefs.leadMinutes) FontWeight.Bold else FontWeight.Medium,
                                                 fontSize = 15.sp,
-                                                color = DystopiaPalette.PaperInk,
+                                                color = palette.paperInk,
                                             ),
                                         )
                                     },
@@ -382,7 +453,6 @@ fun SettingsOverlayDialog(
                         }
                     }
 
-                    // Notifications du téléphone
                     Spacer(modifier = Modifier.height(16.dp))
                     FieldLabel(stringResource(R.string.settings_notif_label))
                     Row(
@@ -396,7 +466,7 @@ fun SettingsOverlayDialog(
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Normal,
                                 fontSize = 14.sp,
-                                color = DystopiaPalette.PaperDim,
+                                color = palette.paperDim,
                             ),
                             modifier = Modifier.weight(1f),
                         )
@@ -408,7 +478,6 @@ fun SettingsOverlayDialog(
                         )
                     }
 
-                    // Checkbox: Garder l'écran allumé
                     Spacer(modifier = Modifier.height(12.dp))
                     PaperCheckboxRow(
                         label = stringResource(R.string.settings_wake_label),
@@ -417,7 +486,6 @@ fun SettingsOverlayDialog(
                         testTag = "settings_wake_checkbox",
                     )
 
-                    // Test alert button
                     Spacer(modifier = Modifier.height(12.dp))
                     PaperActionButton(
                         label = stringResource(R.string.settings_test_alert),
@@ -434,14 +502,13 @@ fun SettingsOverlayDialog(
                             fontWeight = FontWeight.Normal,
                             fontSize = 12.sp,
                             lineHeight = 16.5.sp,
-                            color = DystopiaPalette.PaperDim,
+                            color = palette.paperDim,
                         ),
                         modifier = Modifier.padding(top = 14.dp),
                     )
 
-                    // Collapsible "Simuler l'heure"
                     Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider(thickness = 1.dp, color = DystopiaPalette.PaperSubtleDivider)
+                    HorizontalDivider(thickness = 1.dp, color = palette.paperSubtleDivider)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -459,7 +526,7 @@ fun SettingsOverlayDialog(
                                 Icons.Filled.KeyboardArrowRight
                             },
                             contentDescription = null,
-                            tint = DystopiaPalette.PaperInk,
+                            tint = palette.paperInk,
                             modifier = Modifier.size(20.dp),
                         )
                         Text(
@@ -468,7 +535,7 @@ fun SettingsOverlayDialog(
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = DystopiaPalette.PaperInk,
+                                color = palette.paperInk,
                             ),
                         )
                     }
@@ -488,7 +555,7 @@ fun SettingsOverlayDialog(
                                     .testTag("settings_sim_time_picker")
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(Color.White)
-                                    .border(1.dp, DystopiaPalette.PaperBorder, RoundedCornerShape(12.dp))
+                                    .border(1.dp, palette.paperBorder, RoundedCornerShape(12.dp))
                                     .clickable(role = Role.Button) { showTimePicker = true }
                                     .padding(horizontal = 10.dp),
                                 contentAlignment = Alignment.Center,
@@ -499,7 +566,7 @@ fun SettingsOverlayDialog(
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 15.sp,
-                                        color = DystopiaPalette.PaperInk,
+                                        color = palette.paperInk,
                                         fontFeatureSettings = "tnum",
                                     ),
                                 )
@@ -521,7 +588,6 @@ fun SettingsOverlayDialog(
                         }
                     }
 
-                    // Fuseau horaire
                     Spacer(modifier = Modifier.height(16.dp))
                     FieldLabel(stringResource(R.string.settings_timezone_label))
                     Row(
@@ -544,7 +610,6 @@ fun SettingsOverlayDialog(
                         )
                     }
 
-                    // Select all sets in current night
                     Spacer(modifier = Modifier.height(14.dp))
                     PaperActionButton(
                         label = stringResource(R.string.settings_select_all_day),
@@ -575,22 +640,22 @@ fun SettingsOverlayDialog(
                         style = TextStyle(
                             fontFamily = AntonFontFamily,
                             fontSize = 22.sp,
-                            color = DystopiaPalette.PaperInk,
+                            color = palette.paperInk,
                         ),
                         modifier = Modifier.padding(bottom = 12.dp),
                     )
                     TimePicker(
                         state = pickerState,
                         colors = TimePickerDefaults.colors(
-                            clockDialColor = Color(0xFFEAF2DE),
-                            selectorColor = DystopiaPalette.PaperInk,
-                            containerColor = DystopiaPalette.Paper,
-                            clockDialSelectedContentColor = DystopiaPalette.Paper,
-                            clockDialUnselectedContentColor = DystopiaPalette.PaperInk,
-                            timeSelectorSelectedContainerColor = DystopiaPalette.PaperInk,
-                            timeSelectorUnselectedContainerColor = Color(0xFFEAF2DE),
-                            timeSelectorSelectedContentColor = DystopiaPalette.Paper,
-                            timeSelectorUnselectedContentColor = DystopiaPalette.PaperInk,
+                            clockDialColor = Color(0xFFE9EDF2),
+                            selectorColor = palette.paperInk,
+                            containerColor = palette.paper,
+                            clockDialSelectedContentColor = palette.paper,
+                            clockDialUnselectedContentColor = palette.paperInk,
+                            timeSelectorSelectedContainerColor = palette.paperInk,
+                            timeSelectorUnselectedContainerColor = Color(0xFFE9EDF2),
+                            timeSelectorSelectedContentColor = palette.paper,
+                            timeSelectorUnselectedContentColor = palette.paperInk,
                         ),
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -627,12 +692,13 @@ internal fun PaperModalCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val palette = LocalEventPalette.current
     val shape = RoundedCornerShape(20.dp)
     Surface(
         modifier = modifier,
         shape = shape,
-        color = DystopiaPalette.Paper,
-        contentColor = DystopiaPalette.PaperInk,
+        color = palette.paper,
+        contentColor = palette.paperInk,
         shadowElevation = 24.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -640,7 +706,7 @@ internal fun PaperModalCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
-                    .background(DystopiaPalette.Lime),
+                    .background(palette.lime),
             )
             content()
         }
@@ -649,6 +715,7 @@ internal fun PaperModalCard(
 
 @Composable
 internal fun FieldLabel(text: String) {
+    val palette = LocalEventPalette.current
     Text(
         text = text.uppercase(),
         style = TextStyle(
@@ -656,7 +723,7 @@ internal fun FieldLabel(text: String) {
             fontWeight = FontWeight.Bold,
             fontSize = 12.sp,
             letterSpacing = 0.5.sp,
-            color = DystopiaPalette.PaperDim,
+            color = palette.paperDim,
         ),
         modifier = Modifier.padding(bottom = 6.dp),
     )
@@ -669,6 +736,7 @@ internal fun PaperCheckboxRow(
     onCheckedChange: (Boolean) -> Unit,
     testTag: String,
 ) {
+    val palette = LocalEventPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -684,8 +752,8 @@ internal fun PaperCheckboxRow(
             checked = checked,
             onCheckedChange = null,
             colors = CheckboxDefaults.colors(
-                checkedColor = DystopiaPalette.PaperAccent,
-                uncheckedColor = DystopiaPalette.PaperDim,
+                checkedColor = palette.paperAccent,
+                uncheckedColor = palette.paperDim,
                 checkmarkColor = Color.White,
             ),
         )
@@ -695,7 +763,7 @@ internal fun PaperCheckboxRow(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 15.sp,
-                color = DystopiaPalette.PaperInk,
+                color = palette.paperInk,
             ),
         )
     }
@@ -709,10 +777,11 @@ internal fun PaperActionButton(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     val shape = RoundedCornerShape(12.dp)
-    val bg = if (primary) DystopiaPalette.PaperInk else Color.Transparent
-    val fg = if (primary) DystopiaPalette.Paper else DystopiaPalette.PaperInk
-    val borderColor = if (primary) DystopiaPalette.PaperInk else DystopiaPalette.PaperBorder
+    val bg = if (primary) palette.paperInk else Color.Transparent
+    val fg = if (primary) palette.paper else palette.paperInk
+    val borderColor = if (primary) palette.paperInk else palette.paperBorder
 
     Box(
         modifier = modifier

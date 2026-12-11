@@ -38,18 +38,19 @@ import com.example.R
 import com.example.model.DystopiaSchedule
 import com.example.model.SelectionListItem
 import com.example.ui.theme.AntonFontFamily
-import com.example.ui.theme.DystopiaPalette
 import com.example.ui.theme.InterFontFamily
 import kotlin.math.max
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import com.example.ui.theme.LocalEventPalette
 
 @Composable
 fun SelectionSummaryHeader(
@@ -57,9 +58,11 @@ fun SelectionSummaryHeader(
     totalMinutes: Int,
     conflictCount: Int,
     onCopy: () -> Unit,
+    onExportIcs: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     val durationText = DystopiaSchedule.formatDurationHuman(totalMinutes)
     val summaryText = if (setCount == 1) {
         stringResource(R.string.selection_summary_one_format, durationText)
@@ -81,7 +84,7 @@ fun SelectionSummaryHeader(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.5.sp,
-                color = DystopiaPalette.Dim,
+                color = palette.dim,
                 fontFeatureSettings = "tnum",
             ),
         )
@@ -89,7 +92,7 @@ fun SelectionSummaryHeader(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(DystopiaPalette.Now)
+                    .background(palette.now)
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             ) {
                 Text(
@@ -102,7 +105,7 @@ fun SelectionSummaryHeader(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 10.sp,
-                        color = DystopiaPalette.NowInk,
+                        color = palette.nowInk,
                     ),
                 )
             }
@@ -111,17 +114,17 @@ fun SelectionSummaryHeader(
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .background(DystopiaPalette.TabTrack)
-                .border(1.dp, DystopiaPalette.Line, RoundedCornerShape(8.dp))
+                .background(palette.tabTrack)
+                .border(1.dp, palette.line, RoundedCornerShape(8.dp))
                 .clickable(role = Role.Button, onClick = onCopy)
-                .padding(horizontal = 8.dp, vertical = 5.dp),
+                .padding(horizontal = 7.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
                 imageVector = Icons.Outlined.ContentCopy,
                 contentDescription = stringResource(R.string.selection_copy),
-                tint = DystopiaPalette.Ink,
+                tint = palette.ink,
                 modifier = Modifier.size(13.dp),
             )
             Text(
@@ -129,25 +132,52 @@ fun SelectionSummaryHeader(
                 style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.5.sp,
-                    color = DystopiaPalette.Ink,
+                    fontSize = 11.sp,
+                    color = palette.ink,
+                ),
+            )
+        }
+        Row(
+            modifier = Modifier
+                .testTag("selection_export_ics_button")
+                .clip(RoundedCornerShape(8.dp))
+                .background(palette.tabTrack)
+                .border(1.dp, palette.line, RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button, onClick = onExportIcs)
+                .padding(horizontal = 7.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.CalendarMonth,
+                contentDescription = stringResource(R.string.selection_export_ics),
+                tint = palette.ink,
+                modifier = Modifier.size(13.dp),
+            )
+            Text(
+                text = stringResource(R.string.selection_export_ics),
+                style = TextStyle(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    color = palette.ink,
                 ),
             )
         }
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .background(DystopiaPalette.TabTrack)
-                .border(1.dp, DystopiaPalette.Line, RoundedCornerShape(8.dp))
+                .background(palette.tabTrack)
+                .border(1.dp, palette.line, RoundedCornerShape(8.dp))
                 .clickable(role = Role.Button, onClick = onShare)
-                .padding(horizontal = 8.dp, vertical = 5.dp),
+                .padding(horizontal = 7.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
                 imageVector = Icons.Outlined.Share,
                 contentDescription = stringResource(R.string.selection_share),
-                tint = DystopiaPalette.Lime,
+                tint = palette.lime,
                 modifier = Modifier.size(13.dp),
             )
             Text(
@@ -155,8 +185,8 @@ fun SelectionSummaryHeader(
                 style = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.5.sp,
-                    color = DystopiaPalette.Lime,
+                    fontSize = 11.sp,
+                    color = palette.lime,
                 ),
             )
         }
@@ -165,13 +195,14 @@ fun SelectionSummaryHeader(
 
 @Composable
 fun SelectionEmptyState(modifier: Modifier = Modifier) {
+    val palette = LocalEventPalette.current
     Text(
         text = stringResource(R.string.selection_empty),
         style = TextStyle(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 14.sp,
-            color = DystopiaPalette.Dim,
+            color = palette.dim,
         ),
         textAlign = TextAlign.Center,
         modifier = modifier
@@ -203,6 +234,7 @@ fun SelectionListItemRow(
 
 @Composable
 private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
+    val palette = LocalEventPalette.current
     val slot = item.slot
     val shape = RoundedCornerShape(14.dp)
     val startText = DystopiaSchedule.formatTime(slot.startMin)
@@ -228,11 +260,11 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                 },
             )
             .clip(shape)
-            .background(DystopiaPalette.Paper)
+            .background(palette.paper)
             .then(
                 when {
                     item.isLive -> Modifier.border(2.dp, stageAccent, shape)
-                    item.hasConflict -> Modifier.border(1.5.dp, DystopiaPalette.Now, shape)
+                    item.hasConflict -> Modifier.border(1.5.dp, palette.now, shape)
                     else -> Modifier
                 },
             ),
@@ -255,7 +287,7 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = DystopiaPalette.PaperDim,
+                            color = palette.paperDim,
                             fontFeatureSettings = "tnum",
                         ),
                         maxLines = 1,
@@ -274,7 +306,7 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 9.sp,
                                     letterSpacing = 0.7.sp,
-                                    color = DystopiaPalette.LimeInk,
+                                    color = palette.limeInk,
                                 ),
                             )
                         }
@@ -283,7 +315,7 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(DystopiaPalette.Now)
+                                .background(palette.now)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
                             Text(
@@ -293,7 +325,7 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 8.5.sp,
                                     letterSpacing = 0.6.sp,
-                                    color = DystopiaPalette.NowInk,
+                                    color = palette.nowInk,
                                 ),
                             )
                         }
@@ -324,7 +356,7 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                         fontWeight = FontWeight.Normal,
                         fontSize = 24.sp,
                         lineHeight = 25.sp,
-                        color = DystopiaPalette.PaperInk,
+                        color = palette.paperInk,
                     ),
                     textAlign = TextAlign.End,
                 )
@@ -336,7 +368,7 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp,
                             letterSpacing = 0.4.sp,
-                            color = DystopiaPalette.PaperDim,
+                            color = palette.paperDim,
                         ),
                         textAlign = TextAlign.End,
                     )
@@ -358,6 +390,7 @@ private fun SelectionSlotCard(item: SelectionListItem.SlotRow) {
 
 @Composable
 private fun SelectionGapCard(item: SelectionListItem.GapRow) {
+    val palette = LocalEventPalette.current
     val gapHeight = max(56f, (item.endMin - item.startMin) * 0.9f).dp
     val shape = RoundedCornerShape(14.dp)
     val startText = DystopiaSchedule.formatTime(item.startMin)
@@ -380,7 +413,7 @@ private fun SelectionGapCard(item: SelectionListItem.GapRow) {
             var x = -size.height
             while (x < diag) {
                 drawLine(
-                    color = DystopiaPalette.GapStripe,
+                    color = palette.gapStripe,
                     start = Offset(x, size.height),
                     end = Offset(x + size.height, 0f),
                     strokeWidth = stripeWidth,
@@ -389,7 +422,7 @@ private fun SelectionGapCard(item: SelectionListItem.GapRow) {
             }
             val strokePx = 1.5.dp.toPx()
             drawRoundRect(
-                color = DystopiaPalette.GapBorder,
+                color = palette.gapBorder,
                 cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
                 style = Stroke(
                     width = strokePx,
@@ -412,14 +445,14 @@ private fun SelectionGapCard(item: SelectionListItem.GapRow) {
                         .fillMaxWidth()
                         .padding(top = 10.dp)
                         .height(2.dp)
-                        .background(DystopiaPalette.Now),
+                        .background(palette.now),
                 )
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = 8.dp)
                         .clip(RoundedCornerShape(7.dp))
-                        .background(DystopiaPalette.Now)
+                        .background(palette.now)
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
                     Text(
@@ -428,7 +461,7 @@ private fun SelectionGapCard(item: SelectionListItem.GapRow) {
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.sp,
-                            color = DystopiaPalette.NowInk,
+                            color = palette.nowInk,
                             fontFeatureSettings = "tnum",
                         ),
                     )
@@ -444,7 +477,7 @@ private fun SelectionGapCard(item: SelectionListItem.GapRow) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(DystopiaPalette.Bg2)
+                    .background(palette.bg2)
                     .padding(horizontal = 12.dp, vertical = 3.dp),
             ) {
                 Text(
@@ -454,7 +487,7 @@ private fun SelectionGapCard(item: SelectionListItem.GapRow) {
                         fontWeight = FontWeight.Normal,
                         fontSize = 22.sp,
                         letterSpacing = 0.9.sp,
-                        color = DystopiaPalette.Ink,
+                        color = palette.ink,
                         fontFeatureSettings = "tnum",
                     ),
                 )
@@ -462,7 +495,7 @@ private fun SelectionGapCard(item: SelectionListItem.GapRow) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(DystopiaPalette.Bg2)
+                    .background(palette.bg2)
                     .padding(horizontal = 8.dp, vertical = 1.dp),
             ) {
                 Text(
@@ -471,7 +504,7 @@ private fun SelectionGapCard(item: SelectionListItem.GapRow) {
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Normal,
                         fontSize = 11.sp,
-                        color = DystopiaPalette.Dim,
+                        color = palette.dim,
                     ),
                 )
             }
@@ -481,6 +514,7 @@ private fun SelectionGapCard(item: SelectionListItem.GapRow) {
 
 @Composable
 private fun SelectionNowMarker(timeLabel: String) {
+    val palette = LocalEventPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -493,7 +527,7 @@ private fun SelectionNowMarker(timeLabel: String) {
             modifier = Modifier
                 .weight(1f)
                 .height(2.dp)
-                .background(DystopiaPalette.Now),
+                .background(palette.now),
         )
         Text(
             text = stringResource(R.string.now_marker_format, timeLabel).uppercase(),
@@ -502,7 +536,7 @@ private fun SelectionNowMarker(timeLabel: String) {
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 12.sp,
                 letterSpacing = 1.2.sp,
-                color = DystopiaPalette.Now,
+                color = palette.now,
                 fontFeatureSettings = "tnum",
             ),
         )
@@ -510,7 +544,7 @@ private fun SelectionNowMarker(timeLabel: String) {
             modifier = Modifier
                 .weight(1f)
                 .height(2.dp)
-                .background(DystopiaPalette.Now),
+                .background(palette.now),
         )
     }
 }

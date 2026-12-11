@@ -144,10 +144,10 @@ internal object DystopiaWidgetRemoteViews {
         bindCommonHeader(views, context, snapshot, hasUpdatedTime = true)
 
         val stageCount = snapshot.stageStates.size
-        val headerTitle = if (stageCount <= 1) {
-            context.getString(R.string.widget_stages_header)
-        } else {
-            context.getString(R.string.widget_stages_count_format, stageCount)
+        val headerTitle = when {
+            stageCount <= 1 -> context.getString(R.string.widget_stages_header)
+            stageCount == 2 -> context.getString(R.string.widget_stages_count_format, stageCount)
+            else -> context.getString(R.string.widget_stages_more_format, stageCount)
         }
         views.setTextViewText(R.id.stages_header_title, headerTitle)
 
@@ -160,8 +160,19 @@ internal object DystopiaWidgetRemoteViews {
         views.setOnClickPendingIntent(R.id.stage_hard_card, openStagesIntent)
         views.setOnClickPendingIntent(R.id.stage_techno_card, openStagesIntent)
 
-        val firstStage = snapshot.stageStates.getOrNull(0) ?: snapshot.mainStage
-        val secondStage = snapshot.stageStates.getOrNull(1)
+        val prioritizedStages = if (stageCount > 2) {
+            snapshot.stageStates.sortedWith(
+                compareByDescending<StageWidgetState> { it.isLiveFavorite }
+                    .thenByDescending { it.liveSlot != null }
+                    .thenByDescending { it.isNextFavorite }
+                    .thenByDescending { it.nextSlot != null },
+            )
+        } else {
+            snapshot.stageStates
+        }
+
+        val firstStage = prioritizedStages.getOrNull(0) ?: snapshot.mainStage
+        val secondStage = prioritizedStages.getOrNull(1)
 
         views.setTextViewText(R.id.hard_stage_label, firstStage.stage.name)
         val highlightFirst = firstStage.isLiveFavorite ||

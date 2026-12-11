@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 object TimetableJsonCodec {
 
-    private const val FORMAT_VERSION = 1
+    private const val FORMAT_VERSION = 2
 
     fun encodeLibrary(library: TimetableLibrary): String {
         val root = JSONObject()
@@ -73,6 +73,8 @@ object TimetableJsonCodec {
         obj.put("title", event.title)
         obj.put("subtitle", event.subtitle)
         obj.put("rulesNote", event.rulesNote)
+        obj.put("themeKey", event.theme.key)
+        obj.put("scheduleMode", event.scheduleMode.key)
         val daysArr = JSONArray()
         event.days.forEach { day ->
             val dayObj = JSONObject()
@@ -82,6 +84,7 @@ object TimetableJsonCodec {
             dayObj.put("year", day.year)
             dayObj.put("month", day.month)
             dayObj.put("dayOfMonth", day.dayOfMonth)
+            dayObj.put("scheduleMode", day.scheduleMode.key)
 
             val stagesArr = JSONArray()
             day.stages.forEach { stage ->
@@ -116,6 +119,8 @@ object TimetableJsonCodec {
         val eventId = obj.optString("id", "").ifBlank { DystopiaSchedule.newId("evt") }
         val subtitle = obj.optString("subtitle", "").trim()
         val rulesNote = obj.optString("rulesNote", "").trim()
+        val theme = EventTheme.fromKey(obj.optString("themeKey", ""))
+        val eventMode = ScheduleMode.fromKey(obj.optString("scheduleMode", ""))
         val daysArr = obj.optJSONArray("days") ?: return null
         val days = mutableListOf<EventDay>()
 
@@ -125,6 +130,8 @@ object TimetableJsonCodec {
             val year = dayObj.optInt("year", 2026)
             val month = dayObj.optInt("month", 12).coerceIn(1, 12)
             val dom = dayObj.optInt("dayOfMonth", 1).coerceIn(1, 31)
+            val dayModeRaw = dayObj.optString("scheduleMode", "")
+            val dayMode = if (dayModeRaw.isBlank()) eventMode else ScheduleMode.fromKey(dayModeRaw)
             val dayTitle = dayObj.optString("title", "").trim()
                 .ifBlank { DystopiaSchedule.formatDateTitle(year, month, dom) }
             val shortLabel = dayObj.optString("shortLabel", "").trim()
@@ -162,7 +169,7 @@ object TimetableJsonCodec {
                         if (sid in stageMap) sid else stages.first().id
                     }
                     val stage = stageMap[stageId] ?: stages.first()
-                    val (sMin, eMin) = DystopiaSchedule.toSlotMinutes(startStr, endStr)
+                    val (sMin, eMin) = DystopiaSchedule.toSlotMinutes(startStr, endStr, dayMode)
                     val slId = slObj.optString("id", "").ifBlank {
                         DystopiaSchedule.newSlotId(dayId, stage.id, sMin)
                     }
@@ -188,7 +195,8 @@ object TimetableJsonCodec {
                 month = month,
                 dayOfMonth = dom,
                 stages = stages,
-                slots = slots,
+                slots = slots.sortedBy { it.startMin },
+                scheduleMode = dayMode,
             )
         }
 
@@ -199,6 +207,8 @@ object TimetableJsonCodec {
             subtitle = subtitle,
             rulesNote = rulesNote,
             days = days,
+            theme = theme,
+            scheduleMode = eventMode,
         )
     }
 }

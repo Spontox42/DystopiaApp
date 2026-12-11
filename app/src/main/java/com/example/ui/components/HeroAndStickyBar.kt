@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,8 +69,8 @@ import com.example.model.ScheduleBounds
 import com.example.model.Slot
 import com.example.model.TimetableEvent
 import com.example.ui.theme.AntonFontFamily
-import com.example.ui.theme.DystopiaPalette
 import com.example.ui.theme.InterFontFamily
+import com.example.ui.theme.LocalEventPalette
 
 @Composable
 fun HeroSection(
@@ -83,6 +84,7 @@ fun HeroSection(
     onOpenTimetableManager: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     val openStr = DystopiaSchedule.formatTime(bounds.openMin)
     val statusText = when (phase) {
         EventPhase.BEFORE -> stringResource(
@@ -127,9 +129,9 @@ fun HeroSection(
                     fontSize = 54.sp,
                     lineHeight = 56.sp,
                     letterSpacing = 3.sp,
-                    color = DystopiaPalette.LogoInk,
+                    color = palette.logoInk,
                     shadow = Shadow(
-                        color = DystopiaPalette.LogoGlow,
+                        color = palette.logoGlow,
                         offset = Offset.Zero,
                         blurRadius = 32f,
                     ),
@@ -147,7 +149,7 @@ fun HeroSection(
                         fontWeight = FontWeight.Normal,
                         fontSize = 17.sp,
                         letterSpacing = 3.5.sp,
-                        color = DystopiaPalette.CityInk,
+                        color = palette.cityInk,
                     ),
                     modifier = Modifier.padding(top = 2.dp),
                     textAlign = TextAlign.Center,
@@ -160,8 +162,8 @@ fun HeroSection(
                 modifier = Modifier
                     .padding(top = 6.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(DystopiaPalette.TabTrack)
-                    .border(1.dp, DystopiaPalette.Line, RoundedCornerShape(999.dp))
+                    .background(palette.tabTrack)
+                    .border(1.dp, palette.line, RoundedCornerShape(999.dp))
                     .padding(horizontal = 10.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -176,13 +178,13 @@ fun HeroSection(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp,
-                        color = DystopiaPalette.Dim,
+                        color = palette.dim,
                     ),
                 )
                 Icon(
                     imageVector = Icons.Filled.ExpandMore,
                     contentDescription = null,
-                    tint = DystopiaPalette.Dim,
+                    tint = palette.dim,
                     modifier = Modifier.size(14.dp),
                 )
             }
@@ -195,7 +197,7 @@ fun HeroSection(
                 fontWeight = FontWeight.Normal,
                 fontSize = 23.sp,
                 letterSpacing = 1.sp,
-                color = DystopiaPalette.Ink,
+                color = palette.ink,
             ),
             modifier = Modifier
                 .padding(top = 10.dp)
@@ -209,8 +211,8 @@ fun HeroSection(
             modifier = Modifier
                 .testTag("hero_status_pill")
                 .clip(RoundedCornerShape(999.dp))
-                .background(DystopiaPalette.StatusBg)
-                .border(1.dp, DystopiaPalette.Line, RoundedCornerShape(999.dp))
+                .background(palette.statusBg)
+                .border(1.dp, palette.line, RoundedCornerShape(999.dp))
                 .padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -222,14 +224,14 @@ fun HeroSection(
                         if (phase == EventPhase.LIVE) {
                             val ringAlpha = (1f - pulseRadius) * 0.6f
                             drawCircle(
-                                color = DystopiaPalette.Now.copy(alpha = ringAlpha),
+                                color = palette.now.copy(alpha = ringAlpha),
                                 radius = size.minDimension / 2f + pulseRadius * 8.dp.toPx(),
                             )
                         }
                     }
                     .clip(CircleShape)
                     .background(
-                        if (phase == EventPhase.LIVE) DystopiaPalette.Now else DystopiaPalette.Dim,
+                        if (phase == EventPhase.LIVE) palette.now else palette.dim,
                     ),
             )
             Text(
@@ -238,7 +240,7 @@ fun HeroSection(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
-                    color = DystopiaPalette.Ink,
+                    color = palette.ink,
                     fontFeatureSettings = "tnum",
                 ),
             )
@@ -250,7 +252,7 @@ fun HeroSection(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Normal,
                 fontSize = 12.sp,
-                color = DystopiaPalette.Dim,
+                color = palette.dim,
             ),
             modifier = Modifier.padding(top = 8.dp),
             textAlign = TextAlign.Center,
@@ -280,6 +282,7 @@ fun StickyToolBar(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     val clockCd = stringResource(R.string.cd_paris_clock)
     val settingsCd = stringResource(R.string.cd_open_settings)
     val editCd = stringResource(R.string.cd_toggle_edit)
@@ -288,7 +291,7 @@ fun StickyToolBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(DystopiaPalette.Bg),
+            .background(palette.bg),
     ) {
         Row(
             modifier = Modifier
@@ -301,7 +304,7 @@ fun StickyToolBar(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(DystopiaPalette.TabTrack)
+                    .background(palette.tabTrack)
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -333,7 +336,7 @@ fun StickyToolBar(
                         fontWeight = FontWeight.Normal,
                         fontSize = 19.sp,
                         letterSpacing = 0.8.sp,
-                        color = DystopiaPalette.Ink,
+                        color = palette.ink,
                         fontFeatureSettings = "tnum",
                     ),
                     maxLines = 1,
@@ -348,7 +351,7 @@ fun StickyToolBar(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 9.sp,
                             letterSpacing = 0.6.sp,
-                            color = DystopiaPalette.Now,
+                            color = palette.now,
                         ),
                         modifier = Modifier.testTag("sim_badge"),
                     )
@@ -364,7 +367,7 @@ fun StickyToolBar(
                 Icon(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = searchCd,
-                    tint = if (searchVisible) DystopiaPalette.LimeInk else DystopiaPalette.Ink,
+                    tint = if (searchVisible) palette.limeInk else palette.ink,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -378,7 +381,7 @@ fun StickyToolBar(
                 Icon(
                     imageVector = if (editMode) Icons.Filled.Check else Icons.Outlined.Edit,
                     contentDescription = editCd,
-                    tint = if (editMode) DystopiaPalette.LimeInk else DystopiaPalette.Ink,
+                    tint = if (editMode) palette.limeInk else palette.ink,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -388,8 +391,8 @@ fun StickyToolBar(
                     .size(40.dp)
                     .testTag("open_settings_button")
                     .clip(RoundedCornerShape(10.dp))
-                    .background(DystopiaPalette.IconButtonBg)
-                    .border(1.dp, DystopiaPalette.Line, RoundedCornerShape(10.dp))
+                    .background(palette.iconButtonBg)
+                    .border(1.dp, palette.line, RoundedCornerShape(10.dp))
                     .clickable(
                         role = Role.Button,
                         onClickLabel = settingsCd,
@@ -400,7 +403,7 @@ fun StickyToolBar(
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = settingsCd,
-                    tint = DystopiaPalette.Ink,
+                    tint = palette.ink,
                     modifier = Modifier.size(19.dp),
                 )
                 if (alertsEnabled) {
@@ -410,7 +413,7 @@ fun StickyToolBar(
                             .padding(top = 6.dp, end = 7.dp)
                             .size(7.dp)
                             .clip(CircleShape)
-                            .background(DystopiaPalette.Lime),
+                            .background(palette.lime),
                     )
                 }
             }
@@ -423,8 +426,8 @@ fun StickyToolBar(
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 8.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(DystopiaPalette.TabTrack)
-                    .border(1.dp, DystopiaPalette.Line, RoundedCornerShape(10.dp))
+                    .background(palette.tabTrack)
+                    .border(1.dp, palette.line, RoundedCornerShape(10.dp))
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -432,7 +435,7 @@ fun StickyToolBar(
                 Icon(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = null,
-                    tint = DystopiaPalette.Dim,
+                    tint = palette.dim,
                     modifier = Modifier.size(16.dp),
                 )
                 Box(modifier = Modifier.weight(1f)) {
@@ -442,7 +445,7 @@ fun StickyToolBar(
                             style = TextStyle(
                                 fontFamily = InterFontFamily,
                                 fontSize = 13.5.sp,
-                                color = DystopiaPalette.Dim,
+                                color = palette.dim,
                             ),
                         )
                     }
@@ -453,9 +456,9 @@ fun StickyToolBar(
                         textStyle = TextStyle(
                             fontFamily = InterFontFamily,
                             fontSize = 13.5.sp,
-                            color = DystopiaPalette.Ink,
+                            color = palette.ink,
                         ),
-                        cursorBrush = SolidColor(DystopiaPalette.Lime),
+                        cursorBrush = SolidColor(palette.lime),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("search_input"),
@@ -465,7 +468,7 @@ fun StickyToolBar(
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.cd_close),
-                        tint = DystopiaPalette.Dim,
+                        tint = palette.dim,
                         modifier = Modifier
                             .size(18.dp)
                             .clickable { onSearchQueryChange("") },
@@ -480,7 +483,7 @@ fun StickyToolBar(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 8.dp)
-                    .horizontalScroll(ScrollState(0)),
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -505,7 +508,7 @@ fun StickyToolBar(
                         modifier = Modifier
                             .testTag("add_day_button")
                             .clip(RoundedCornerShape(7.dp))
-                            .border(1.dp, DystopiaPalette.Lime.copy(alpha = 0.6f), RoundedCornerShape(7.dp))
+                            .border(1.dp, palette.lime.copy(alpha = 0.6f), RoundedCornerShape(7.dp))
                             .clickable(role = Role.Button, onClick = onAddDay)
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -514,7 +517,7 @@ fun StickyToolBar(
                         Icon(
                             imageVector = Icons.Filled.Add,
                             contentDescription = stringResource(R.string.cd_add_day),
-                            tint = DystopiaPalette.Lime,
+                            tint = palette.lime,
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
@@ -523,14 +526,14 @@ fun StickyToolBar(
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
-                                color = DystopiaPalette.Lime,
+                                color = palette.lime,
                             ),
                         )
                     }
                 }
             }
         }
-        HorizontalDivider(thickness = 1.dp, color = DystopiaPalette.Line)
+        HorizontalDivider(thickness = 1.dp, color = palette.line)
     }
 }
 
@@ -542,15 +545,16 @@ private fun ToolbarIconButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val palette = LocalEventPalette.current
     Box(
         modifier = Modifier
             .size(38.dp)
             .testTag(testTag)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (active) DystopiaPalette.Lime else DystopiaPalette.IconButtonBg)
+            .background(if (active) palette.lime else palette.iconButtonBg)
             .border(
                 1.dp,
-                if (active) DystopiaPalette.Lime else DystopiaPalette.Line,
+                if (active) palette.lime else palette.line,
                 RoundedCornerShape(10.dp),
             )
             .clickable(
@@ -574,14 +578,15 @@ private fun DayTogglePill(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     Row(
         modifier = modifier
             .testTag(testTag)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) DystopiaPalette.Leaf else DystopiaPalette.TabTrack)
+            .background(if (selected) palette.leaf else palette.tabTrack)
             .border(
                 1.dp,
-                if (selected) DystopiaPalette.Leaf else DystopiaPalette.Line,
+                if (selected) palette.leaf else palette.line,
                 RoundedCornerShape(8.dp),
             )
             .clickable(role = Role.Tab, onClick = onClick)
@@ -596,7 +601,7 @@ private fun DayTogglePill(
                     .padding(end = 6.dp)
                     .size(7.dp)
                     .clip(CircleShape)
-                    .background(DystopiaPalette.Now),
+                    .background(palette.now),
             )
         }
         Text(
@@ -606,7 +611,7 @@ private fun DayTogglePill(
                 fontWeight = FontWeight.Normal,
                 fontSize = 13.5.sp,
                 letterSpacing = 0.8.sp,
-                color = if (selected) DystopiaPalette.BlockInk else DystopiaPalette.Dim,
+                color = if (selected) palette.blockInk else palette.dim,
             ),
             maxLines = 1,
         )
@@ -615,7 +620,7 @@ private fun DayTogglePill(
             Icon(
                 imageVector = Icons.Filled.Edit,
                 contentDescription = stringResource(R.string.cd_edit_day),
-                tint = DystopiaPalette.BlockInk,
+                tint = palette.blockInk,
                 modifier = Modifier.size(12.dp),
             )
         }
@@ -629,11 +634,12 @@ private fun SegmentedTabButton(
     onClick: () -> Unit,
     testTag: String,
 ) {
+    val palette = LocalEventPalette.current
     Box(
         modifier = Modifier
             .testTag(testTag)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) DystopiaPalette.Paper else DystopiaPalette.Bg.copy(alpha = 0f))
+            .background(if (selected) palette.paper else palette.bg.copy(alpha = 0f))
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = 9.dp, vertical = 7.dp),
@@ -645,7 +651,7 @@ private fun SegmentedTabButton(
                 fontFamily = InterFontFamily,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 fontSize = 12.5.sp,
-                color = if (selected) DystopiaPalette.PaperInk else DystopiaPalette.Dim,
+                color = if (selected) palette.paperInk else palette.dim,
             ),
             maxLines = 1,
         )
@@ -664,12 +670,13 @@ fun StickyStageHeaders(
     onAddStage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     val useHorizontalScroll = stages.size >= 3
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(DystopiaPalette.Bg),
+            .background(palette.bg),
     ) {
         Row(
             modifier = Modifier
@@ -702,7 +709,7 @@ fun StickyStageHeaders(
                         modifier = Modifier
                             .testTag("add_stage_header_btn")
                             .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, DystopiaPalette.Lime.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                            .border(1.dp, palette.lime.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                             .clickable(role = Role.Button, onClick = onAddStage)
                             .padding(horizontal = 10.dp, vertical = 12.dp),
                         contentAlignment = Alignment.Center,
@@ -710,14 +717,14 @@ fun StickyStageHeaders(
                         Icon(
                             imageVector = Icons.Filled.Add,
                             contentDescription = stringResource(R.string.cd_add_stage),
-                            tint = DystopiaPalette.Lime,
+                            tint = palette.lime,
                             modifier = Modifier.size(18.dp),
                         )
                     }
                 }
             }
         }
-        HorizontalDivider(thickness = 1.dp, color = DystopiaPalette.Line)
+        HorizontalDivider(thickness = 1.dp, color = palette.line)
     }
 }
 
@@ -737,11 +744,12 @@ private fun StageHeaderCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalEventPalette.current
     val accentColor = Color(stage.color.leafHex)
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(DystopiaPalette.Paper)
+            .background(palette.paper)
             .then(
                 if (editMode) {
                     Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -770,7 +778,7 @@ private fun StageHeaderCard(
                     fontSize = 15.sp,
                     lineHeight = 17.sp,
                     letterSpacing = 0.5.sp,
-                    color = DystopiaPalette.PaperInk,
+                    color = palette.paperInk,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -780,7 +788,7 @@ private fun StageHeaderCard(
                 Icon(
                     imageVector = Icons.Filled.Edit,
                     contentDescription = stringResource(R.string.cd_edit_stage),
-                    tint = DystopiaPalette.PaperAccent,
+                    tint = palette.paperAccent,
                     modifier = Modifier.size(12.dp),
                 )
             }
@@ -792,7 +800,7 @@ private fun StageHeaderCard(
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp,
                 lineHeight = 15.sp,
-                color = DystopiaPalette.PaperDim,
+                color = palette.paperDim,
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
